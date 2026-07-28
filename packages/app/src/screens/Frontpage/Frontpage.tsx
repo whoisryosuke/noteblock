@@ -1,0 +1,22 @@
+import React from "react";
+import Content from "../../components/ui/Content";
+import Text from "../../components/ui/Typography/Text";
+import GridColumn from "../../components/ui/Grid/GridColumn";
+import Badge from "../../components/ui/Badge";
+
+type Props = {};
+
+const Frontpage = (props: Props) => {
+  return (
+    <Content>
+      <GridColumn col={6}>
+        <Text>What's up creatives</Text>
+      </GridColumn>
+      <GridColumn col={1}>
+        <Badge circle color="blue">Badge</Badge>
+      </GridColumn>
+    </Content>
+  );
+};
+
+export default Frontpage;
