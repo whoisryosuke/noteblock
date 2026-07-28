@@ -1,0 +1,13 @@
+{
+  "name": "your-app-monorepo",
+  "private": true,
+  "description": "",
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "scripts": {
+    "start:design": "pnpm --filter design watch",
+    "start:app": "pnpm --filter app dev"
+  }
+}
