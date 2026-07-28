@@ -11,6 +11,7 @@ export default defineConfig({
   include: [
     "./src/**/*.{ts,tsx,js,jsx,astro}",
     "./pages/**/*.{ts,tsx,js,jsx,astro}",
+    "../design/src/**/*.{ts,tsx,js,jsx,astro}",
   ],
 
   // Files to exclude
