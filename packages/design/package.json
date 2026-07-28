@@ -21,6 +21,10 @@
     "react": ">=19"
   },
   "exports": {
+    ".": {
+      "types": "./src/ui/index.ts",
+      "import": "./src/ui/index.ts"
+    },
     "./ui": {
       "types": "./src/ui/index.ts",
       "import": "./src/ui/index.ts"
