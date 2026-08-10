@@ -10,10 +10,12 @@ const Frontpage = (props: Props) => {
   return (
     <Content>
       <GridColumn col={6}>
-        <Text>What's up creatives</Text>
+        <Text>The note app</Text>
       </GridColumn>
       <GridColumn col={1}>
-        <Badge circle color="blue">Badge</Badge>
+        <Badge circle color="blue">
+          Badge
+        </Badge>
       </GridColumn>
     </Content>
   );

@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: notesdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  server:
+    build:
+      context: .
+      dockerfile: packages/server/Dockerfile
+      target: server
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://app:app@postgres:5432/notesdb
+    depends_on:
+      - postgres
+
+  app:
+    build:
+      context: .
+      dockerfile: packages/app/Dockerfile
+      target: app
+    ports:
+      - "5173:1338"
+    depends_on:
+      - server
+
+volumes:
+  pgdata:
