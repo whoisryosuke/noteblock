@@ -23,8 +23,8 @@ model Page {
   updatedAt DateTime @updatedAt
 
   // Pages can be inside a folder
-  folderId    String
-  folder    Folder   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  folderId    String?
+  folder    Folder?   @relation(fields: [folderId], references: [id], onDelete: Cascade)
 }
 
 enum BlockType {
