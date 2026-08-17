@@ -1,0 +1,81 @@
+import type { Page, Prisma } from "shared";
+import { API_BASE_URL } from "../../constants/api";
+import { handleResponse } from "./shared";
+
+const API_ENDPOINT_URL = `${API_BASE_URL}pages`;
+
+export const pagesService = {
+  /**
+   * GET /pages
+   * Fetches a list of pages with optional query parameters (skip, take, etc.)
+   */
+  async findAll(query?: Record<string, any>): Promise<Page[]> {
+    const url = new URL(API_ENDPOINT_URL);
+    if (query) {
+      Object.entries(query).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          url.searchParams.append(key, value.toString());
+        }
+      });
+    }
+
+    const response = await fetch(url.toString());
+    return handleResponse<Page[]>(response);
+  },
+
+  /**
+   * GET /pages/:id
+   * Fetches a single page by its unique ID
+   */
+  async findOne(id: string): Promise<Page | null> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/${id}`);
+      if (response.status === 404) return null;
+      return handleResponse<Page>(response);
+    } catch (error) {
+      console.error(`Error fetching page ${id}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * POST /pages
+   * Creates a new page using Prisma PageCreateInput
+   */
+  async create(data: Prisma.PageCreateInput): Promise<Page> {
+    const response = await fetch(API_BASE_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+    return handleResponse<Page>(response);
+  },
+
+  /**
+   * PATCH /pages/:id
+   * Updates an existing page using Prisma PageUpdateInput
+   */
+  async update(id: string, data: Prisma.PageUpdateInput): Promise<Page> {
+    const response = await fetch(`${API_BASE_URL}/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+    return handleResponse<Page>(response);
+  },
+
+  /**
+   * DELETE /pages/:id
+   * Deletes a page by its ID
+   */
+  async delete(id: string): Promise<Page> {
+    const response = await fetch(`${API_BASE_URL}/${id}`, {
+      method: "DELETE",
+    });
+    return handleResponse<Page>(response);
+  },
+};
