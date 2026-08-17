@@ -1,1 +1,1 @@
-export * from "./example";
+export * from "./generated/prisma/index.js";
