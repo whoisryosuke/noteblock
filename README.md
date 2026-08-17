@@ -20,6 +20,8 @@ Includes:
 ### Local Development
 
 1. Clone repo.
+1. Install deps: `pnpm install`
+1. Generate shared DB types: `pnpm db:generate`
 1. In the project root, run `docker compose up -d` to install and run the Docker container.
 
 You can view the frontend at `http://localhost:1338/`. The frontend should hot reload, the backend will require you to refresh/fetch again.
