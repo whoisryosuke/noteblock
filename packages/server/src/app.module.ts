@@ -6,10 +6,11 @@ import { PrismaService } from './prisma/prisma.service';
 import { PagesService } from './page/page.service';
 import { BlockService } from './block/block.service';
 import { PageController } from './page/page.controller';
+import { BlockController } from './block/block.controller';
 
 @Module({
   imports: [ConfigModule.forRoot()],
-  controllers: [AppController, PageController],
+  controllers: [AppController, PageController, BlockController],
   providers: [AppService, PrismaService, PagesService, BlockService],
 })
 export class AppModule {}
