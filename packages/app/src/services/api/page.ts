@@ -1,4 +1,4 @@
-import type { Page, Prisma } from "shared";
+import type { Page, Prisma } from "shared/types";
 import { API_BASE_URL } from "../../constants/api";
 import { handleResponse } from "./shared";
 
