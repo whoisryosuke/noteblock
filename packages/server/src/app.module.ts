@@ -4,10 +4,12 @@ import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaService } from './prisma/prisma.service';
 import { PagesService } from './page/page.service';
+import { BlockService } from './block/block.service';
+import { PageController } from './page/page.controller';
 
 @Module({
   imports: [ConfigModule.forRoot()],
-  controllers: [AppController],
-  providers: [AppService, PrismaService, PagesService],
+  controllers: [AppController, PageController],
+  providers: [AppService, PrismaService, PagesService, BlockService],
 })
 export class AppModule {}
