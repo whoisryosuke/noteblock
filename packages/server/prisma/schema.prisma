@@ -7,3 +7,57 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model Folder {
+  id        String   @id @default(uuid())
+  title     String
+  pages     Page[]
+  createdAt DateTime @default(now())
+}
+
+model Page {
+  id        String   @id @default(uuid())
+  title     String
+  blocks    Block[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Pages can be inside a folder
+  folderId    String
+  folder    Folder   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+}
+
+enum BlockType {
+  PARAGRAPH
+  LIST
+  TODO
+  IMAGE
+  VIDEO
+  BOOKMARK
+  CALLOUT
+  QUOTE
+}
+
+model Block {
+  id        String   @id @default(uuid())
+  pageId    String
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  
+  // Support for nesting (Sub-blocks)
+  parentId  String?
+  parent    Block?   @relation("BlockToBlock", fields: [parentId], references: [id])
+  children  Block[]  @relation("BlockToBlock")
+
+  type      BlockType
+  content   Json     
+  
+  // Uses a String for Lexorank/Fractional Indexing
+  order     String   
+
+  // Extract searchable metadata from JSON into quick full-text search
+  // @TODO: Replace with dedicated search engine
+  searchableText String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
