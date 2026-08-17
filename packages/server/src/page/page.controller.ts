@@ -12,7 +12,7 @@ import { PagesService } from './page.service';
 import { Prisma } from 'src/generated/prisma/client';
 
 @Controller('pages') // This sets the base route to /pages
-export class PagesController {
+export class PageController {
   constructor(private readonly pagesService: PagesService) {}
 
   @Get()
