@@ -61,9 +61,6 @@ importers:
       resend:
         specifier: ^6.17.2
         version: 6.18.1
-      shared:
-        specifier: workspace:*
-        version: link:../shared
     devDependencies:
       '@pandacss/dev':
         specifier: ^1.11.3
@@ -74,6 +71,9 @@ importers:
       '@types/qs':
         specifier: ^6.15.1
         version: 6.15.1
+      shared:
+        specifier: workspace:*
+        version: link:../shared
 
   packages/design:
     devDependencies:
@@ -116,6 +116,9 @@ importers:
       rxjs:
         specifier: ^7.8.1
         version: 7.8.2
+      shared:
+        specifier: workspace:*
+        version: link:../shared
     devDependencies:
       '@eslint/eslintrc':
         specifier: ^3.2.0
