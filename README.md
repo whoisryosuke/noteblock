@@ -26,6 +26,8 @@ You can view the frontend at `http://localhost:1338/`. The frontend should hot r
 
 To shut down server use `docker compose down` in project root.
 
+If you install any dependencies, make sure to re-build the appropriate container: `docker compose build server`.
+
 ### Design System
 
 The design system is located in `/packages/design` in the form of design tokens and a Panda CSS preset.
