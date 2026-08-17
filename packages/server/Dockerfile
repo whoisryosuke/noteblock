@@ -13,6 +13,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 
 FROM deps AS dev
 COPY packages/server packages/server
+COPY packages/shared packages/shared
 ENV NODE_ENV=development
 CMD ["pnpm", "--filter", "server", "start:dev"]
 

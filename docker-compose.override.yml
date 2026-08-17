@@ -15,6 +15,7 @@ services:
       TSC_WATCHFILE: DynamicPriorityPolling
     volumes:
       - ./packages/server/src:/repo/packages/server/src
+      - ./packages/shared/src:/repo/packages/shared/src
     depends_on:
       postgres:
         condition: service_healthy
