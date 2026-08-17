@@ -9,7 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { PagesService } from './page.service';
-import { Prisma } from 'src/generated/prisma/client';
+import type { Prisma } from 'shared';
 
 @Controller('pages') // This sets the base route to /pages
 export class PageController {

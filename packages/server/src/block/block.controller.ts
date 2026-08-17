@@ -9,7 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { BlockService } from './block.service';
-import { Prisma } from 'src/generated/prisma/client';
+import type { Prisma } from 'shared';
 
 @Controller('blocks') // This sets the base route to /blocks
 export class BlockController {

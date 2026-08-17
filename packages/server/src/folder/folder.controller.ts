@@ -9,7 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { FolderService } from './folder.service';
-import { Prisma } from 'src/generated/prisma/client';
+import type { Prisma } from 'shared';
 
 @Controller('folders') // This sets the base route to /folders
 export class FolderController {

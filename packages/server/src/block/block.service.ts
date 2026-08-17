@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Block, Prisma } from 'src/generated/prisma/client';
+import { Block, Prisma } from 'shared';
 import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
