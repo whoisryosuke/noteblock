@@ -6,7 +6,7 @@ WORKDIR /repo
 FROM base AS deps
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY packages/server/package.json packages/server/
-COPY packages/app/package.json packages/app/
+COPY packages/frontend/package.json packages/frontend/
 COPY packages/shared/package.json packages/shared/
 COPY packages/design/package.json packages/design/
 RUN pnpm install --frozen-lockfile --ignore-scripts
