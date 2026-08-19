@@ -25,7 +25,7 @@ services:
   app:
     build:
       context: .
-      dockerfile: packages/app/Dockerfile
+      dockerfile: packages/frontend/Dockerfile
       target: app
     ports:
       - "5173:1338"
