@@ -1,0 +1,10 @@
+---
+import PageScreen from "../../screens/Page/PageScreen";
+import Layout from "../../layouts/Layout";
+
+const { id } = Astro.params;
+---
+
+<Layout>
+ {id ? <PageScreen id={id} client:load /> : <div>Did you forget to type a page?</div>}
+</Layout>
