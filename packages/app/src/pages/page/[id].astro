@@ -6,5 +6,5 @@ const { id } = Astro.params;
 ---
 
 <Layout>
-<PageScreen id={id} />
+ {id ? <PageScreen id={id} client:load /> : <div>Did you forget to type a page?</div>}
 </Layout>
