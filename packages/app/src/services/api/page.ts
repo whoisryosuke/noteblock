@@ -43,7 +43,7 @@ export const pagesService = {
    * Creates a new page using Prisma PageCreateInput
    */
   async create(data: Prisma.PageCreateInput): Promise<Page> {
-    const response = await fetch(API_BASE_URL, {
+    const response = await fetch(API_ENDPOINT_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -58,7 +58,7 @@ export const pagesService = {
    * Updates an existing page using Prisma PageUpdateInput
    */
   async update(id: string, data: Prisma.PageUpdateInput): Promise<Page> {
-    const response = await fetch(`${API_BASE_URL}/${id}`, {
+    const response = await fetch(`${API_ENDPOINT_URL}/${id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -73,7 +73,7 @@ export const pagesService = {
    * Deletes a page by its ID
    */
   async delete(id: string): Promise<Page> {
-    const response = await fetch(`${API_BASE_URL}/${id}`, {
+    const response = await fetch(`${API_ENDPOINT_URL}/${id}`, {
       method: "DELETE",
     });
     return handleResponse<Page>(response);

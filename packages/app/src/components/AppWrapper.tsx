@@ -4,6 +4,8 @@ import Grid from "./ui/Grid/Grid";
 import "@fontsource-variable/instrument-sans/wght.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/700.css";
+import { Box, Stack } from "../../styled-system/jsx";
+import { css, cx } from "../../styled-system/css";
 
 type Props = {
   theme?: "light" | "dark";
@@ -12,16 +14,8 @@ type Props = {
 
 const AppWrapper = ({ theme, children }: PropsWithChildren<Props>) => {
   return (
-    <body className={theme == "dark" ? "dark" : ""}>
-      <Grid
-        backgroundColor="gray.1"
-        maxW="2560px"
-        // This element is padded - so accomodate for that. p={4} == 1rem * 2 (top + bottom)
-        minHeight="calc(100dvh - 2rem)"
-        // isolation="isolate"
-      >
-        {children}
-      </Grid>
+    <body className={cx(theme == "dark" ? "dark" : "", css({ bg: "gray.1" }))}>
+      <Stack maxW="2560px">{children}</Stack>
     </body>
   );
 };

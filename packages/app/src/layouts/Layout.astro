@@ -1,5 +1,7 @@
 ---
 import AppWrapper from "../components/AppWrapper";
+import Sidebar from "../components/Sidebar/Sidebar";
+import TopBar from "../components/TopBar/TopBar";
 import Content from "../components/ui/Content";
 import "../styles/index.css";
 ---
@@ -15,7 +17,9 @@ import "../styles/index.css";
     <title>Your App</title>
   </head>
   <AppWrapper theme="dark">
+    <TopBar client:load />
     <Content>
+
       <slot />
     </Content>
   </AppWrapper>
