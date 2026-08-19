@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from "react";
+import { useEffect, type PropsWithChildren } from "react";
 import Grid from "./ui/Grid/Grid";
 // Fonts
 import "@fontsource-variable/instrument-sans/wght.css";
@@ -13,11 +13,15 @@ type Props = {
 };
 
 const AppWrapper = ({ theme, children }: PropsWithChildren<Props>) => {
-  return (
-    <body className={cx(theme == "dark" ? "dark" : "", css({ bg: "gray.1" }))}>
-      <Stack maxW="2560px">{children}</Stack>
-    </body>
-  );
+  useEffect(() => {
+    if (theme) {
+      document.getElementsByTagName("body")[0].classList.add(theme);
+    } else {
+      document.getElementsByTagName("body")[0].classList.add("dark");
+    }
+  }, [theme]);
+
+  return <Stack maxW="2560px">{children}</Stack>;
 };
 
 export default AppWrapper;
