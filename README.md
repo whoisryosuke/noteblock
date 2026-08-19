@@ -6,7 +6,7 @@ Includes:
 
 - NestJS backend app
 - Docker setup for Postgres DB
-- AstroJS frontend server-based app
+- Vite + TanStack Router frontend SPA
 - Design system and customizable UI library using Panda CSS and Base UI
 
 ## Development
@@ -28,7 +28,7 @@ You can view the frontend at `http://localhost:1338/`. The frontend should hot r
 
 To shut down server use `docker compose down` in project root.
 
-If you install any dependencies, make sure to re-build the appropriate container: `docker compose build server`.
+If you install any dependencies, make sure to re-build the containers: `docker compose up -d --build`.
 
 ### Design System
 
