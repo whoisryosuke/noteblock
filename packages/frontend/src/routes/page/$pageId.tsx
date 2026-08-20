@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import * as React from "react";
+import PageScreen from "../../screens/Page/PageScreen";
 
 export const Route = createFileRoute("/page/$pageId")({
   component: HomeComponent,
@@ -7,9 +8,5 @@ export const Route = createFileRoute("/page/$pageId")({
 
 function HomeComponent() {
   const { pageId } = Route.useParams();
-  return (
-    <div className="p-2">
-      <h3>Page: {pageId}</h3>
-    </div>
-  );
+  return <PageScreen id={pageId} />;
 }
