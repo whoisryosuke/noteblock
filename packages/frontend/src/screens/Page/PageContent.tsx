@@ -1,4 +1,5 @@
 import React from "react";
+import Editor from "../../components/editor/Editor";
 
 type Props = {
   id: string;
@@ -10,7 +11,12 @@ const PageContent = ({ id }: Props) => {
   // Render blocks
 
   // Render blocks (above) + empty block
-  return <div>PageContent</div>;
+
+  return (
+    <div>
+      <Editor />
+    </div>
+  );
 };
 
 export default PageContent;
