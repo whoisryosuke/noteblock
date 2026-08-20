@@ -71,4 +71,12 @@ export default defineConfig({
       },
     ],
   },
+
+  globalCss: {
+    body: {
+      bg: "gray.1",
+      color: "gray.12",
+      fontFamily: "body",
+    },
+  },
 });
