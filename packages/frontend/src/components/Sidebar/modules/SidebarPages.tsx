@@ -4,6 +4,7 @@ import type { Page } from "shared/types";
 import { pagesService } from "../../../services/api/page";
 import { Stack } from "../../../../styled-system/jsx";
 import { BiPlus } from "react-icons/bi";
+import { Link } from "@tanstack/react-router";
 
 type Props = {};
 
@@ -29,7 +30,7 @@ const SidebarPages = (props: Props) => {
   };
 
   const renderItems = pages.map((page) => (
-    <a href={`/page/${page.id}`}>{page.title}</a>
+    <Link to={`/page/${page.id}`}>{page.title}</Link>
   ));
 
   return (
