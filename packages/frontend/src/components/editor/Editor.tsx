@@ -10,6 +10,11 @@ import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
+import SyncPlugin from "./plugins/SyncPlugin";
+import {
+  CustomParagraphNode,
+  paragraphNodeConfig,
+} from "./nodes/ParagraphNode";
 
 const theme = {
   // Theme styling goes here
@@ -28,6 +33,7 @@ function Editor() {
     namespace: "MyEditor",
     theme,
     onError,
+    nodes: [CustomParagraphNode, paragraphNodeConfig],
   };
 
   return (
@@ -43,6 +49,7 @@ function Editor() {
       />
       <HistoryPlugin />
       <AutoFocusPlugin />
+      <SyncPlugin />
     </LexicalComposer>
   );
 }
