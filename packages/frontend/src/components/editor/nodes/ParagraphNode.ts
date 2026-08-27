@@ -6,6 +6,7 @@ import {
   type LexicalEditor,
   type LexicalNodeConfig,
   type SerializedParagraphNode,
+  type LexicalNode,
 } from "lexical";
 
 export type SerializedCustomParagraphNode = Spread<
@@ -39,12 +40,32 @@ export class CustomParagraphNode extends ParagraphNode {
   }
 
   exportJSON(): SerializedCustomParagraphNode {
-    return {
-      ...super.exportJSON(),
-      type: "custom-paragraph",
-      version: 1,
-      blockId: this.getBlockId(),
+    const base = super.exportJSON() as SerializedCustomParagraphNode;
+    base.type = "custom-paragraph";
+    base.version = 1;
+    base.blockId = this.getBlockId();
+    return base;
+  }
+
+  exportBlock(): SerializedCustomParagraphNode {
+    const base = super.exportJSON() as SerializedCustomParagraphNode;
+    base.type = "custom-paragraph";
+    base.version = 1;
+    base.blockId = this.getBlockId();
+
+    const getChildNodeJSON = (childNode: LexicalNode) => {
+      if (childNode.isInline()) {
+        console.log("is inline node", childNode.getType());
+        return childNode.exportJSON();
+      }
+      return getChildNodeJSON(childNode);
     };
+
+    // Recursively
+    const children = this.getChildren().map(getChildNodeJSON);
+    base.children = children;
+
+    return base;
   }
 
   static importJSON(
