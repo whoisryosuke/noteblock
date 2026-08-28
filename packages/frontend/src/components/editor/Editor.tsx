@@ -9,6 +9,7 @@ import {
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
+import { DraggableBlockPlugin_EXPERIMENTAL } from "@lexical/react/LexicalDraggableBlockPlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import SyncPlugin from "./plugins/SyncPlugin";
 import HydratePlugin from "./plugins/HydratePlugin";
@@ -35,6 +36,9 @@ type EditorProps = {
 
 function Editor({ pageId }: EditorProps) {
   const orderMapRef = useRef<Map<string, string>>(new Map());
+  const menuRef = useRef(null);
+  const targetLineRef = useRef(null);
+
   const initialConfig: InitialConfigType = {
     namespace: "MyEditor",
     theme,
@@ -57,6 +61,21 @@ function Editor({ pageId }: EditorProps) {
       <AutoFocusPlugin />
       <HydratePlugin pageId={pageId} orderMapRef={orderMapRef} />
       <SyncPlugin pageId={pageId} orderMapRef={orderMapRef} />
+
+      {/* <DraggableBlockPlugin_EXPERIMENTAL
+        anchorElem={document.body}
+        menuRef={menuRef}
+        targetLineRef={targetLineRef}
+        menuComponent={
+          <div ref={menuRef} className="drag-handle">
+            ::
+          </div>
+        }
+        targetLineComponent={
+          <div ref={targetLineRef} className="target-line" />
+        }
+        isOnMenu={(el) => menuRef.current?.contains(el) ?? false}
+      /> */}
     </LexicalComposer>
   );
 }
