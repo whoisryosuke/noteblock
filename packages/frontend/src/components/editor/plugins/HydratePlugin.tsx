@@ -32,6 +32,7 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
         console.log("got blocks!", blocks);
 
         const serializedNodes = blocks
+          .sort((a, b) => a.order.localeCompare(b.order))
           .map((block) => JSON.stringify(block.content))
           .filter(
             (content): content is NonNullable<typeof content> =>
