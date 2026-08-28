@@ -19,11 +19,11 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
     console.log("hydrating from db");
 
     let cancelled = false;
-
-    blocksService
-      .findByPage(pageId)
-      .then((blocks: Block[]) => {
+    const syncBlocks = async () => {
+      try {
+        const blocks = await blocksService.findByPage(pageId);
         if (cancelled) return;
+
         // Prime the order map so subsequent syncs can compute fractional ranks
         blocks.forEach((block) => {
           orderMapRef.current.set(block.id, block.order);
@@ -46,11 +46,13 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
         const editorStateJSONString = `{"root":{"children":[${serializedNodes}],"direction":null,"format":"","indent":0,"type":"root","version":1}}`;
         const editorState = editor.parseEditorState(editorStateJSONString);
         editor.setEditorState(editorState);
-      })
-      .catch((err) => {
-        console.error("Failed to hydrate editor from DB", err);
+      } catch (e) {
+        console.error("Failed to hydrate editor from DB", e);
         hydratedRef.current = false;
-      });
+      }
+    };
+
+    syncBlocks();
 
     return () => {
       cancelled = true;
