@@ -9,8 +9,8 @@ import {
 import { generateKeyBetween } from "fractional-indexing";
 import { blocksService } from "../../../services/api/block";
 import { lexicalTypeToBlockType } from "../serialization";
-import type { SerializedCustomParagraphNode } from "../nodes/ParagraphNode";
 import type { InputJsonValue } from "../../../../../shared/src/generated/prisma/runtime/client";
+import type { CustomLexicalNode } from "../../../types/nodes";
 
 const SYNC_DEBOUNCE_MS = 600;
 
@@ -23,7 +23,7 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
   const [editor] = useLexicalComposerContext();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function syncNode(node: LexicalNode, children: LexicalNode[]) {
+  function syncNode(node: CustomLexicalNode, children: LexicalNode[]) {
     const blockId = getBlockId(node);
     if (!blockId) return;
 
@@ -90,7 +90,7 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
               const node = $getNodeByKey(key);
               const parent = node?.getParent();
               if (!parent) return;
-              syncNode(parent, children);
+              syncNode(parent as unknown as CustomLexicalNode, children);
             }
             // This gives me dirty block-level nodes
             for (const [key, isDirty] of dirtyElements) {
@@ -98,7 +98,7 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
               const node = $getNodeByKey(key);
               if (!node || !isBlockNode(node) || node.getType() == "root")
                 continue;
-              syncNode(node, children);
+              syncNode(node as unknown as CustomLexicalNode, children);
             }
           });
         };
