@@ -7,6 +7,7 @@ import {
   type LexicalNodeConfig,
   type SerializedParagraphNode,
   $parseSerializedNode,
+  type LexicalNode,
 } from "lexical";
 
 export type SerializedCustomParagraphNode = Spread<
@@ -48,7 +49,24 @@ export class CustomParagraphNode extends ParagraphNode {
   }
 
   exportBlock(): SerializedCustomParagraphNode {
-    return this.exportJSON();
+    const base = super.exportJSON() as SerializedCustomParagraphNode;
+    base.type = "custom-paragraph";
+    base.version = 1;
+    base.blockId = this.getBlockId();
+
+    const getChildNodeJSON = (childNode: LexicalNode) => {
+      if (childNode.isInline()) {
+        console.log("is inline node", childNode.getType());
+        return childNode.exportJSON();
+      }
+      return getChildNodeJSON(childNode);
+    };
+
+    // Recursively
+    const children = this.getChildren().map(getChildNodeJSON);
+    base.children = children;
+
+    return base;
   }
 
   static importJSON(
@@ -58,9 +76,7 @@ export class CustomParagraphNode extends ParagraphNode {
     node.setFormat(serialized.format);
     node.setIndent(serialized.indent);
     node.setDirection(serialized.direction);
-    const children =
-      serialized.children?.map((node) => $parseSerializedNode(node)) ?? [];
-    node.append(...children);
+    // Lexical handles appending child nodes
     return node;
   }
 
