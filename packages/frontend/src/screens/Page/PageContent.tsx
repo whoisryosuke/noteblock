@@ -14,7 +14,7 @@ const PageContent = ({ id }: Props) => {
 
   return (
     <div>
-      <Editor />
+      <Editor pageId={id} />
     </div>
   );
 };

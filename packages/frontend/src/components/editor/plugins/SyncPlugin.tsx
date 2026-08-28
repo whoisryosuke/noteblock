@@ -1,70 +1,124 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { $getNodeByKey, $getRoot, type LexicalNode } from "lexical";
+import {
+  $getNodeByKey,
+  $getRoot,
+  type LexicalNode,
+  type SerializedLexicalNode,
+} from "lexical";
+import { generateKeyBetween } from "fractional-indexing";
+import { blocksService } from "../../../services/api/block";
+import { lexicalTypeToBlockType } from "../serialization";
+import type { SerializedCustomParagraphNode } from "../nodes/ParagraphNode";
+import type { InputJsonValue } from "../../../../../shared/src/generated/prisma/runtime/client";
 
-export default function SyncPlugin() {
-  // Access the editor through the LexicalComposerContext
+const SYNC_DEBOUNCE_MS = 600;
+
+type Props = {
+  pageId: string;
+  orderMapRef: React.MutableRefObject<Map<string, string>>;
+};
+
+export default function SyncPlugin({ pageId, orderMapRef }: Props) {
   const [editor] = useLexicalComposerContext();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
-    // Check for changed elements in editor
     return editor.registerUpdateListener(
-      ({ dirtyElements, dirtyLeaves, tags }) => {
-        if (tags.has("history-merge")) return; // Skip undo/redo replay noise
-        if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
+      ({ editorState, dirtyElements, tags }) => {
+        // Skip programmatic updates (hydration) and undo/redo replay noise
+        if (tags.has("hydration") || tags.has("history-merge")) return;
+        if (dirtyElements.size === 0) return;
 
-        console.log("editor changes: ", dirtyElements, dirtyLeaves);
-        const nodeIds: string[] = [];
-        for (const [id, updated] of dirtyElements) {
-          if (updated) nodeIds.push(id);
-        }
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => {
+          editorState.read(() => {
+            const root = $getRoot();
+            const children = root.getChildren();
 
-        // This gives me dirty "leaves" (aka nodes inside block-level nodes)
-        for (const id of dirtyLeaves) {
-          nodeIds.push(id);
-        }
-        editor.getEditorState().read(() => {
-          nodeIds.forEach((nodeKey) => {
-            // Grab the node by ID
-            const node = $getNodeByKey(nodeKey);
+            const currentBlockIds = new Set<string>();
+            children.forEach((child) => {
+              const blockId = getBlockId(child);
+              if (blockId) currentBlockIds.add(blockId);
+            });
 
-            // Check if the node has a block-level node parent and export from that
-            if (node) {
-              const parent = node.getParent();
-              if (parent && parent.getType() !== "root") {
-                console.log("parent type", parent.getType());
-                console.log("parent", parent.__blockId, parent.exportBlock());
+            // --- Deleted blocks: known blockIds no longer present in editor ---
+            for (const blockId of orderMapRef.current.keys()) {
+              if (!currentBlockIds.has(blockId)) {
+                blocksService
+                  .remove(blockId)
+                  .catch((err) =>
+                    console.error("Failed to delete block", blockId, err),
+                  );
+                orderMapRef.current.delete(blockId);
               }
             }
 
-            // Or got a top-level block? Handle that
-            console.log("got changed node", node);
-            if (node && "__blockId" in node) {
-              console.log("node", node.__blockId, node.exportBlock());
-            }
+            // --- Changed / inserted blocks ---
+            for (const [key, isDirty] of dirtyElements) {
+              if (!isDirty) continue;
+              const node = $getNodeByKey(key);
+              if (!node || !isBlockNode(node)) continue;
 
-            // Get the order
-            // @TODO: Technically we need to store order on block-level node
-            // that allows for actual fractional indexing.
-            const root = $getRoot();
-            const topLevelNodes = root.getChildren();
-            const editedNodes = topLevelNodes.reduce(
-              (merge, node, index) => {
-                if (nodeIds.includes(node.getKey())) {
-                  merge.push({
-                    order: index,
-                    node,
-                  });
-                }
-                return merge;
-              },
-              [] as { order: number; node: LexicalNode }[],
-            );
-            console.log("editedNodes", editedNodes);
+              const blockId = getBlockId(node);
+              if (!blockId) continue;
+
+              const index = children.indexOf(node);
+              const leftSibling = children[index - 1];
+              const rightSibling = children[index + 1];
+              const order = computeOrder(
+                orderMapRef.current,
+                leftSibling,
+                rightSibling,
+              );
+
+              const serialized = node.exportJSON() as SerializedLexicalNode;
+              blocksService
+                .upsert({
+                  id: blockId,
+                  pageId,
+                  type: lexicalTypeToBlockType(serialized.type),
+                  content: serialized as InputJsonValue,
+                  order,
+                })
+                .then(() => {
+                  orderMapRef.current.set(blockId, order);
+                })
+                .catch((err) =>
+                  console.error("Failed to sync block", blockId, err),
+                );
+            }
           });
-        });
+        }, SYNC_DEBOUNCE_MS);
       },
     );
-  }, [editor]);
+  }, [editor, pageId, orderMapRef]);
 
   return null;
+}
+
+function isBlockNode(node: LexicalNode): boolean {
+  const parent = node.getParent();
+  return !parent || parent.getType() === "root";
+}
+
+function getBlockId(node: LexicalNode): string | null {
+  if ("__blockId" in node) {
+    return (node as unknown as { __blockId: string }).__blockId ?? null;
+  }
+  return null;
+}
+
+function computeOrder(
+  orderMap: Map<string, string>,
+  leftSibling: LexicalNode | undefined,
+  rightSibling: LexicalNode | undefined,
+): string {
+  const leftOrder = leftSibling
+    ? orderMap.get(getBlockId(leftSibling) ?? "")
+    : undefined;
+  const rightOrder = rightSibling
+    ? orderMap.get(getBlockId(rightSibling) ?? "")
+    : undefined;
+  return generateKeyBetween(leftOrder ?? null, rightOrder ?? null);
 }

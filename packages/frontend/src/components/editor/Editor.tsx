@@ -1,5 +1,5 @@
-import { $getRoot, $getSelection, type LexicalEditor } from "lexical";
-import { useEffect } from "react";
+import { type LexicalEditor } from "lexical";
+import { useRef } from "react";
 
 import { AutoFocusPlugin } from "@lexical/react/LexicalAutoFocusPlugin";
 import {
@@ -11,6 +11,7 @@ import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import SyncPlugin from "./plugins/SyncPlugin";
+import HydratePlugin from "./plugins/HydratePlugin";
 import {
   CustomParagraphNode,
   paragraphNodeConfig,
@@ -28,7 +29,12 @@ function onError(error: Error, editor: LexicalEditor) {
   console.error(error);
 }
 
-function Editor() {
+type EditorProps = {
+  pageId: string;
+};
+
+function Editor({ pageId }: EditorProps) {
+  const orderMapRef = useRef<Map<string, string>>(new Map());
   const initialConfig: InitialConfigType = {
     namespace: "MyEditor",
     theme,
@@ -49,7 +55,8 @@ function Editor() {
       />
       <HistoryPlugin />
       <AutoFocusPlugin />
-      <SyncPlugin />
+      <HydratePlugin pageId={pageId} orderMapRef={orderMapRef} />
+      <SyncPlugin pageId={pageId} orderMapRef={orderMapRef} />
     </LexicalComposer>
   );
 }

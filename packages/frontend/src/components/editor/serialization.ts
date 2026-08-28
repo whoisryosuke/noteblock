@@ -1,0 +1,32 @@
+import type { BlockType } from "shared/types";
+
+/**
+ * Maps a Lexical node `type` string to the DB `BlockType` enum value.
+ * Only Paragraph is implemented for the MVP; extend this map for new nodes.
+ */
+const LEXICAL_TO_BLOCK_TYPE: Record<string, BlockType> = {
+  "custom-paragraph": "PARAGRAPH",
+};
+
+const BLOCK_TYPE_TO_LEXICAL: Record<BlockType, string> = {
+  PARAGRAPH: "custom-paragraph",
+  LIST: "custom-list",
+  TODO: "custom-todo",
+  IMAGE: "custom-image",
+  VIDEO: "custom-video",
+  BOOKMARK: "custom-bookmark",
+  CALLOUT: "custom-callout",
+  QUOTE: "custom-quote",
+};
+
+export function lexicalTypeToBlockType(type: string): BlockType {
+  const mapped = LEXICAL_TO_BLOCK_TYPE[type];
+  if (!mapped) {
+    throw new Error(`No BlockType mapping for lexical type "${type}"`);
+  }
+  return mapped;
+}
+
+export function blockTypeToLexicalType(type: BlockType): string {
+  return BLOCK_TYPE_TO_LEXICAL[type];
+}

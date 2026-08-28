@@ -6,7 +6,7 @@ import {
   type LexicalEditor,
   type LexicalNodeConfig,
   type SerializedParagraphNode,
-  type LexicalNode,
+  $parseSerializedNode,
 } from "lexical";
 
 export type SerializedCustomParagraphNode = Spread<
@@ -48,33 +48,20 @@ export class CustomParagraphNode extends ParagraphNode {
   }
 
   exportBlock(): SerializedCustomParagraphNode {
-    const base = super.exportJSON() as SerializedCustomParagraphNode;
-    base.type = "custom-paragraph";
-    base.version = 1;
-    base.blockId = this.getBlockId();
-
-    const getChildNodeJSON = (childNode: LexicalNode) => {
-      if (childNode.isInline()) {
-        console.log("is inline node", childNode.getType());
-        return childNode.exportJSON();
-      }
-      return getChildNodeJSON(childNode);
-    };
-
-    // Recursively
-    const children = this.getChildren().map(getChildNodeJSON);
-    base.children = children;
-
-    return base;
+    return this.exportJSON();
   }
 
   static importJSON(
     serialized: SerializedCustomParagraphNode,
   ): CustomParagraphNode {
-    return new CustomParagraphNode(serialized.blockId)
-      .setFormat(serialized.format)
-      .setIndent(serialized.indent)
-      .setDirection(serialized.direction) as CustomParagraphNode;
+    const node = new CustomParagraphNode(serialized.blockId);
+    node.setFormat(serialized.format);
+    node.setIndent(serialized.indent);
+    node.setDirection(serialized.direction);
+    const children =
+      serialized.children?.map((node) => $parseSerializedNode(node)) ?? [];
+    node.append(...children);
+    return node;
   }
 
   exportDOM(editor: LexicalEditor): DOMExportOutput {

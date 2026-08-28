@@ -53,4 +53,22 @@ export class BlockService {
       where,
     });
   }
+
+  async upsertBlock(
+    data: Prisma.BlockCreateInput & { id: string },
+  ): Promise<Block> {
+    const { id, ...rest } = data;
+    return this.prisma.block.upsert({
+      where: { id },
+      create: { id, ...rest },
+      update: rest,
+    });
+  }
+
+  async blocksByPage(pageId: string): Promise<Block[]> {
+    return this.prisma.block.findMany({
+      where: { pageId },
+      orderBy: { order: 'asc' },
+    });
+  }
 }

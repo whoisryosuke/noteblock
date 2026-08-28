@@ -17,6 +17,7 @@
     "@lexical/react": "^0.49.0",
     "@lexical/rich-text": "^0.49.0",
     "design": "workspace:*",
+    "fractional-indexing": "^4.0.0",
     "jotai": "^2.20.2",
     "lexical": "^0.49.0",
     "motion": "^12.42.2",

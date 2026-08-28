@@ -43,6 +43,9 @@ importers:
       design:
         specifier: workspace:*
         version: link:../design
+      fractional-indexing:
+        specifier: ^4.0.0
+        version: 4.0.0
       jotai:
         specifier: ^2.20.2
         version: 2.20.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.8)
@@ -5865,6 +5868,11 @@ packages:
   /forwarded@0.2.0:
     resolution: {integrity: sha512-buRG0fpBtRHSTCOASe6hD258tEubFoRLb4ZNA6NxMVHNw2gOcwHo9wyablzMzOA5z9xA9L1KNjk/Nt6MT9aYow==}
     engines: {node: '>= 0.6'}
+
+  /fractional-indexing@4.0.0:
+    resolution: {integrity: sha512-Nr2P1Yyaj2sy1Qdt/wI3GcByxrUdbSKg5+cGvw8f18hT2SkQt6V72iOjBpk7IO3UkzBsdlGRs2a4z6dLrJprgw==}
+    engines: {node: ^14.13.1 || >=16.0.0}
+    dev: false
 
   /framer-motion@12.43.0(react-dom@19.2.8)(react@19.2.8):
     resolution: {integrity: sha512-1eaL3RvR/kAlbG7UYcpMptEyzPoENO0c6w7ZnB3/hh2vSAz/6uGAFn6fdoqTBguNstf3MsFhJHsD/0DHiclG+g==}

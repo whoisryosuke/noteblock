@@ -47,4 +47,14 @@ export class BlockController {
   async remove(@Param('id') id: string) {
     return this.blocksService.deleteBlock({ id });
   }
+
+  @Get('page/:pageId')
+  async findByPage(@Param('pageId') pageId: string) {
+    return this.blocksService.blocksByPage(pageId);
+  }
+
+  @Post('upsert')
+  async upsert(@Body() createBlockDto: Prisma.BlockCreateInput & { id: string }) {
+    return this.blocksService.upsertBlock(createBlockDto);
+  }
 }
