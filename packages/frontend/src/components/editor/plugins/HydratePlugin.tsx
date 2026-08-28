@@ -16,6 +16,7 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
   useEffect(() => {
     if (hydratedRef.current) return;
     hydratedRef.current = true;
+    console.log("hydrating from db");
 
     let cancelled = false;
 
@@ -31,7 +32,7 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
         console.log("got blocks!", blocks);
 
         const serializedNodes = blocks
-          .map((block) => block.content)
+          .map((block) => JSON.stringify(block.content))
           .filter(
             (content): content is NonNullable<typeof content> =>
               content != null,
