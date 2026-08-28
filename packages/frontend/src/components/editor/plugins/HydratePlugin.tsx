@@ -28,6 +28,8 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
           orderMapRef.current.set(block.id, block.order);
         });
 
+        console.log("got blocks!", blocks);
+
         const serializedNodes = blocks
           .map((block) => block.content)
           .filter(
@@ -36,6 +38,8 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
           ) as unknown as SerializedLexicalNode[];
 
         if (serializedNodes.length === 0) return;
+
+        console.log("serializedNodes", serializedNodes);
 
         const editorStateJSONString = `{"root":{"children":[${serializedNodes}],"direction":null,"format":"","indent":0,"type":"root","version":1}}`;
         const editorState = editor.parseEditorState(editorStateJSONString);

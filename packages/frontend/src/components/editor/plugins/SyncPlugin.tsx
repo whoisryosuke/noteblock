@@ -16,7 +16,7 @@ const SYNC_DEBOUNCE_MS = 600;
 
 type Props = {
   pageId: string;
-  orderMapRef: React.MutableRefObject<Map<string, string>>;
+  orderMapRef: React.RefObject<Map<string, string>>;
 };
 
 export default function SyncPlugin({ pageId, orderMapRef }: Props) {
@@ -25,7 +25,7 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
 
   useEffect(() => {
     return editor.registerUpdateListener(
-      ({ editorState, dirtyElements, tags }) => {
+      ({ editorState, dirtyElements, dirtyLeaves, tags }) => {
         // Skip programmatic updates (hydration) and undo/redo replay noise
         if (tags.has("hydration") || tags.has("history-merge")) return;
         if (dirtyElements.size === 0) return;
