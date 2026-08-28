@@ -86,6 +86,7 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
 
             // Handle changed/new blocks
             // This gives me dirty "leaves" (aka nodes inside block-level nodes)
+            // @TODO: We should debounce this - but block-level changes should be immediate/faster
             for (const key of dirtyLeaves) {
               const node = $getNodeByKey(key);
               const parent = node?.getParent();
