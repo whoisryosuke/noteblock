@@ -23,6 +23,35 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
   const [editor] = useLexicalComposerContext();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  function syncNode(node: LexicalNode, children: LexicalNode[]) {
+    const blockId = getBlockId(node);
+    if (!blockId) return;
+
+    const index = children.indexOf(node);
+    const leftSibling = children[index - 1];
+    const rightSibling = children[index + 1];
+    const order = computeOrder(orderMapRef.current, leftSibling, rightSibling);
+
+    const serialized = node.exportBlock() as SerializedLexicalNode;
+    console.log("block changed + serialized", blockId, serialized);
+    blocksService
+      .upsert({
+        id: blockId,
+        page: {
+          connect: {
+            id: pageId,
+          },
+        },
+        type: lexicalTypeToBlockType(serialized.type),
+        content: serialized as InputJsonValue,
+        order,
+      })
+      .then(() => {
+        orderMapRef.current.set(blockId, order);
+      })
+      .catch((err) => console.error("Failed to sync block", blockId, err));
+  }
+
   useEffect(() => {
     return editor.registerUpdateListener(
       ({ editorState, dirtyElements, dirtyLeaves, tags }) => {
@@ -31,18 +60,19 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
         if (dirtyElements.size === 0) return;
 
         if (timerRef.current) clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(() => {
+        const syncNodes = () => {
           editorState.read(() => {
             const root = $getRoot();
             const children = root.getChildren();
 
+            // Get all block IDs for deleting + reordering logic
             const currentBlockIds = new Set<string>();
             children.forEach((child) => {
               const blockId = getBlockId(child);
               if (blockId) currentBlockIds.add(blockId);
             });
 
-            // --- Deleted blocks: known blockIds no longer present in editor ---
+            // Delete blocks that don't exist anymore
             for (const blockId of orderMapRef.current.keys()) {
               if (!currentBlockIds.has(blockId)) {
                 blocksService
@@ -54,48 +84,26 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
               }
             }
 
-            // --- Changed / inserted blocks ---
+            // Handle changed/new blocks
+            // This gives me dirty "leaves" (aka nodes inside block-level nodes)
+            for (const key of dirtyLeaves) {
+              const node = $getNodeByKey(key);
+              const parent = node?.getParent();
+              if (!parent) return;
+              syncNode(parent, children);
+            }
+            // This gives me dirty block-level nodes
             for (const [key, isDirty] of dirtyElements) {
               if (!isDirty) continue;
               const node = $getNodeByKey(key);
               if (!node || !isBlockNode(node) || node.getType() == "root")
                 continue;
-
-              const blockId = getBlockId(node);
-              if (!blockId) continue;
-
-              const index = children.indexOf(node);
-              const leftSibling = children[index - 1];
-              const rightSibling = children[index + 1];
-              const order = computeOrder(
-                orderMapRef.current,
-                leftSibling,
-                rightSibling,
-              );
-
-              const serialized = node.exportBlock() as SerializedLexicalNode;
-              console.log("block changed + serialized", blockId, serialized);
-              blocksService
-                .upsert({
-                  id: blockId,
-                  page: {
-                    connect: {
-                      id: pageId,
-                    },
-                  },
-                  type: lexicalTypeToBlockType(serialized.type),
-                  content: serialized as InputJsonValue,
-                  order,
-                })
-                .then(() => {
-                  orderMapRef.current.set(blockId, order);
-                })
-                .catch((err) =>
-                  console.error("Failed to sync block", blockId, err),
-                );
+              syncNode(node, children);
             }
           });
-        }, SYNC_DEBOUNCE_MS);
+        };
+
+        timerRef.current = setTimeout(syncNodes, SYNC_DEBOUNCE_MS);
       },
     );
   }, [editor, pageId, orderMapRef]);
