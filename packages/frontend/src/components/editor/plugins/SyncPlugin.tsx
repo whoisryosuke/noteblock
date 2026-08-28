@@ -58,7 +58,8 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
             for (const [key, isDirty] of dirtyElements) {
               if (!isDirty) continue;
               const node = $getNodeByKey(key);
-              if (!node || !isBlockNode(node)) continue;
+              if (!node || !isBlockNode(node) || node.getType() == "root")
+                continue;
 
               const blockId = getBlockId(node);
               if (!blockId) continue;
@@ -72,11 +73,16 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
                 rightSibling,
               );
 
-              const serialized = node.exportJSON() as SerializedLexicalNode;
+              const serialized = node.exportBlock() as SerializedLexicalNode;
+              console.log("block changed + serialized", blockId, serialized);
               blocksService
                 .upsert({
                   id: blockId,
-                  pageId,
+                  page: {
+                    connect: {
+                      id: pageId,
+                    },
+                  },
                   type: lexicalTypeToBlockType(serialized.type),
                   content: serialized as InputJsonValue,
                   order,
