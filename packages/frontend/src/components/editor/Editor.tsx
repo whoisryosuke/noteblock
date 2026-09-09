@@ -1,5 +1,5 @@
 import { type LexicalEditor } from "lexical";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AutoFocusPlugin } from "@lexical/react/LexicalAutoFocusPlugin";
 import {
@@ -17,6 +17,33 @@ import {
   CustomParagraphNode,
   paragraphNodeConfig,
 } from "./nodes/ParagraphNode";
+import { css } from "../../../styled-system/css";
+
+const containerStyle = css({
+  position: "relative",
+  pl: 6,
+
+  "& .target-line": {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    height: "4px",
+    background: "deepskyblue",
+    opacity: 0,
+    pointerEvents: "none",
+    willChange: "transform",
+  },
+  "& .drag-handle:active": { cursor: "grabbing" },
+  "& .drag-handle": {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    opacity: 0,
+    willChange: "transform",
+    cursor: "grab",
+    zIndex: 10,
+  },
+});
 
 const theme = {
   // Theme styling goes here
@@ -38,6 +65,14 @@ function Editor({ pageId }: EditorProps) {
   const orderMapRef = useRef<Map<string, string>>(new Map());
   const menuRef = useRef(null);
   const targetLineRef = useRef(null);
+  const containerRef = useRef(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      setLoaded(true);
+    }
+  }, []); // Runs once after the component mounts
 
   const initialConfig: InitialConfigType = {
     namespace: "MyEditor",
@@ -47,36 +82,40 @@ function Editor({ pageId }: EditorProps) {
   };
 
   return (
-    <LexicalComposer initialConfig={initialConfig}>
-      <RichTextPlugin
-        contentEditable={
-          <ContentEditable
-            aria-placeholder={"Enter some text..."}
-            placeholder={<div>Enter some text...</div>}
-          />
-        }
-        ErrorBoundary={LexicalErrorBoundary}
-      />
-      <HistoryPlugin />
-      <AutoFocusPlugin />
-      <HydratePlugin pageId={pageId} orderMapRef={orderMapRef} />
-      <SyncPlugin pageId={pageId} orderMapRef={orderMapRef} />
+    <div ref={containerRef} className={containerStyle}>
+      <LexicalComposer initialConfig={initialConfig}>
+        <RichTextPlugin
+          contentEditable={
+            <ContentEditable
+              aria-placeholder={"Enter some text..."}
+              placeholder={<div>Enter some text...</div>}
+            />
+          }
+          ErrorBoundary={LexicalErrorBoundary}
+        />
+        <HistoryPlugin />
+        <AutoFocusPlugin />
+        <HydratePlugin pageId={pageId} orderMapRef={orderMapRef} />
+        <SyncPlugin pageId={pageId} orderMapRef={orderMapRef} />
 
-      {/* <DraggableBlockPlugin_EXPERIMENTAL
-        anchorElem={document.body}
-        menuRef={menuRef}
-        targetLineRef={targetLineRef}
-        menuComponent={
-          <div ref={menuRef} className="drag-handle">
-            ::
-          </div>
-        }
-        targetLineComponent={
-          <div ref={targetLineRef} className="target-line" />
-        }
-        isOnMenu={(el) => menuRef.current?.contains(el) ?? false}
-      /> */}
-    </LexicalComposer>
+        {loaded && (
+          <DraggableBlockPlugin_EXPERIMENTAL
+            anchorElem={containerRef.current}
+            menuRef={menuRef}
+            targetLineRef={targetLineRef}
+            menuComponent={
+              <div ref={menuRef} className="drag-handle">
+                ::
+              </div>
+            }
+            targetLineComponent={
+              <div ref={targetLineRef} className="target-line" />
+            }
+            isOnMenu={(el) => menuRef.current?.contains(el) ?? false}
+          />
+        )}
+      </LexicalComposer>
+    </div>
   );
 }
 
