@@ -17,23 +17,37 @@ const SYNC_DEBOUNCE_MS = 600;
 type Props = {
   pageId: string;
   orderMapRef: React.RefObject<Map<string, string>>;
+  nodeOrderRef: React.RefObject<string[]>;
 };
 
-export default function SyncPlugin({ pageId, orderMapRef }: Props) {
+export default function SyncPlugin({
+  pageId,
+  orderMapRef,
+  nodeOrderRef,
+}: Props) {
   const [editor] = useLexicalComposerContext();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function syncNode(node: CustomLexicalNode, children: LexicalNode[]) {
+  function syncNode(
+    node: CustomLexicalNode,
+    children: LexicalNode[],
+    forcedOrder?: string,
+  ) {
+    console.log("syncing node...", node);
     const blockId = getBlockId(node);
     if (!blockId) return;
 
     const index = children.indexOf(node);
     const leftSibling = children[index - 1];
     const rightSibling = children[index + 1];
-    const order = computeOrder(orderMapRef.current, leftSibling, rightSibling);
+    const order =
+      forcedOrder ??
+      computeOrder(orderMapRef.current, leftSibling, rightSibling);
+
+    // Set optimistically so rapid successive moves compute against fresh keys
+    orderMapRef.current.set(blockId, order);
 
     const serialized = node.exportBlock() as SerializedLexicalNode;
-    console.log("block changed + serialized", blockId, serialized);
     blocksService
       .upsert({
         id: blockId,
@@ -46,9 +60,6 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
         content: serialized as InputJsonValue,
         order,
       })
-      .then(() => {
-        orderMapRef.current.set(blockId, order);
-      })
       .catch((err) => console.error("Failed to sync block", blockId, err));
   }
 
@@ -57,7 +68,7 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
       ({ editorState, dirtyElements, dirtyLeaves, tags }) => {
         // Skip programmatic updates (hydration) and undo/redo replay noise
         if (tags.has("hydration") || tags.has("history-merge")) return;
-        if (dirtyElements.size === 0) return;
+        if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
 
         if (timerRef.current) clearTimeout(timerRef.current);
         const syncNodes = () => {
@@ -67,9 +78,13 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
 
             // Get all block IDs for deleting + reordering logic
             const currentBlockIds = new Set<string>();
+            const currentBlockIdsOrder: string[] = [];
             children.forEach((child) => {
               const blockId = getBlockId(child);
-              if (blockId) currentBlockIds.add(blockId);
+              if (blockId) {
+                currentBlockIds.add(blockId);
+                currentBlockIdsOrder.push(blockId);
+              }
             });
 
             // Delete blocks that don't exist anymore
@@ -87,20 +102,55 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
             // Handle changed/new blocks
             // This gives me dirty "leaves" (aka nodes inside block-level nodes)
             // @TODO: We should debounce this - but block-level changes should be immediate/faster
+            const dirtyBlockIds = new Set<string>();
             for (const key of dirtyLeaves) {
               const node = $getNodeByKey(key);
               const parent = node?.getParent();
-              if (!parent) return;
-              syncNode(parent as unknown as CustomLexicalNode, children);
+              if (!parent) continue;
+              const parentBlockId = getBlockId(parent);
+              if (parentBlockId) dirtyBlockIds.add(parentBlockId);
             }
             // This gives me dirty block-level nodes
-            for (const [key, isDirty] of dirtyElements) {
-              if (!isDirty) continue;
+            for (const key of dirtyElements.keys()) {
               const node = $getNodeByKey(key);
               if (!node || !isBlockNode(node) || node.getType() == "root")
                 continue;
-              syncNode(node as unknown as CustomLexicalNode, children);
+              const blockId = getBlockId(node);
+              if (blockId) dirtyBlockIds.add(blockId);
             }
+
+            // Check for reordered blocks from Lexical DnD plugin.
+            // We don't know what block moved, we just get informed the "root"
+            // is "dirty". Then we have to basically diff the old and new order of blocks.
+            for (const key of dirtyElements.keys()) {
+              // Is root dirty?
+              const node = $getNodeByKey(key);
+              if (!node || node.getType() != "root") continue;
+
+              // Compare old and new order to find moved block.
+              // We can only move 1 block at a time, so we loop over the
+              // old comparing to the new - and the first item we find inequal,
+              // we can safely assume that's the moved block.
+              nodeOrderRef.current.some((prevBlockKey, prevBlockIndex) => {
+                const currentBlockId = currentBlockIdsOrder[prevBlockIndex];
+                if (currentBlockId !== prevBlockKey) {
+                  console.log("block moved", prevBlockKey);
+                  const blockNode = children.find(
+                    (item) => getBlockId(item) == prevBlockKey,
+                  );
+                  if (blockNode) {
+                    syncNode(blockNode as CustomLexicalNode, children);
+                    return true;
+                  }
+                }
+              });
+
+              // Found the root? End the loop early.
+              break;
+            }
+
+            // Refresh the node order "cache" with current order
+            nodeOrderRef.current = [...currentBlockIdsOrder];
           });
         };
 

@@ -62,6 +62,9 @@ type EditorProps = {
 };
 
 function Editor({ pageId }: EditorProps) {
+  // Represents the order of blocks by ID
+  const nodeOrderRef = useRef<string[]>([]);
+  // Maps Block IDs to their order
   const orderMapRef = useRef<Map<string, string>>(new Map());
   const menuRef = useRef(null);
   const targetLineRef = useRef(null);
@@ -95,8 +98,16 @@ function Editor({ pageId }: EditorProps) {
         />
         <HistoryPlugin />
         <AutoFocusPlugin />
-        <HydratePlugin pageId={pageId} orderMapRef={orderMapRef} />
-        <SyncPlugin pageId={pageId} orderMapRef={orderMapRef} />
+        <HydratePlugin
+          pageId={pageId}
+          orderMapRef={orderMapRef}
+          nodeOrderRef={nodeOrderRef}
+        />
+        <SyncPlugin
+          pageId={pageId}
+          orderMapRef={orderMapRef}
+          nodeOrderRef={nodeOrderRef}
+        />
 
         {loaded && (
           <DraggableBlockPlugin_EXPERIMENTAL
