@@ -6,14 +6,9 @@ import { blocksService } from "../../../services/api/block";
 type Props = {
   pageId: string;
   orderMapRef: React.RefObject<Map<string, string>>;
-  nodeOrderRef: React.RefObject<string[]>;
 };
 
-export default function HydratePlugin({
-  pageId,
-  orderMapRef,
-  nodeOrderRef,
-}: Props) {
+export default function HydratePlugin({ pageId, orderMapRef }: Props) {
   const [editor] = useLexicalComposerContext();
   const hydratedRef = useRef(false);
 
@@ -33,7 +28,6 @@ export default function HydratePlugin({
           .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0))
           .forEach((block) => {
             orderMapRef.current.set(block.id, block.order);
-            nodeOrderRef.current.push(block.id);
           });
 
         console.log("got blocks!", blocks);

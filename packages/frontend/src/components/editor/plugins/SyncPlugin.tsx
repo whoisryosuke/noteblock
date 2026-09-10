@@ -17,14 +17,9 @@ const SYNC_DEBOUNCE_MS = 600;
 type Props = {
   pageId: string;
   orderMapRef: React.RefObject<Map<string, string>>;
-  nodeOrderRef: React.RefObject<string[]>;
 };
 
-export default function SyncPlugin({
-  pageId,
-  orderMapRef,
-  nodeOrderRef,
-}: Props) {
+export default function SyncPlugin({ pageId, orderMapRef }: Props) {
   const [editor] = useLexicalComposerContext();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -131,7 +126,11 @@ export default function SyncPlugin({
               // We can only move 1 block at a time, so we loop over the
               // old comparing to the new - and the first item we find inequal,
               // we can safely assume that's the moved block.
-              nodeOrderRef.current.some((prevBlockKey, prevBlockIndex) => {
+              const oldNodeOrder = [...orderMapRef.current]
+                // The `Map` is <BlockId, Order> so we sort by fractional index here
+                .sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0))
+                .map(([id]) => id);
+              oldNodeOrder.some((prevBlockKey, prevBlockIndex) => {
                 const currentBlockId = currentBlockIdsOrder[prevBlockIndex];
                 if (currentBlockId !== prevBlockKey) {
                   console.log("block moved", prevBlockKey);
@@ -148,9 +147,6 @@ export default function SyncPlugin({
               // Found the root? End the loop early.
               break;
             }
-
-            // Refresh the node order "cache" with current order
-            nodeOrderRef.current = [...currentBlockIdsOrder];
           });
         };
 
