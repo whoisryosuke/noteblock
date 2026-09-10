@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { $getRoot, type SerializedLexicalNode } from "lexical";
+import type { SerializedLexicalNode } from "lexical";
 import { blocksService } from "../../../services/api/block";
-import type { Block } from "shared/types";
 
 type Props = {
   pageId: string;
@@ -31,8 +30,8 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
 
         console.log("got blocks!", blocks);
 
-        const serializedNodes = blocks
-          .sort((a, b) => a.order.localeCompare(b.order))
+        const serializedNodes = [...blocks]
+          .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0))
           .map((block) => JSON.stringify(block.content))
           .filter(
             (content): content is NonNullable<typeof content> =>
@@ -41,11 +40,9 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
 
         if (serializedNodes.length === 0) return;
 
-        console.log("serializedNodes", serializedNodes);
-
         const editorStateJSONString = `{"root":{"children":[${serializedNodes}],"direction":null,"format":"","indent":0,"type":"root","version":1}}`;
         const editorState = editor.parseEditorState(editorStateJSONString);
-        editor.setEditorState(editorState);
+        editor.setEditorState(editorState, { tag: "hydration" });
       } catch (e) {
         console.error("Failed to hydrate editor from DB", e);
         hydratedRef.current = false;
