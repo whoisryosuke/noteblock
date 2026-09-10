@@ -56,7 +56,6 @@ export class CustomParagraphNode extends ParagraphNode {
 
     const getChildNodeJSON = (childNode: LexicalNode) => {
       if (childNode.isInline()) {
-        console.log("is inline node", childNode.getType());
         return childNode.exportJSON();
       }
       return getChildNodeJSON(childNode);
