@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P3.5 done — Phase 3 complete)_
+**Last updated:** _2026-10-08 by agent (P4.1 done)_
 **Current phase:** Phase 4 — Block menu
-**Current task:** P4.1 (next)
+**Current task:** P4.2 (next)
 
 ---
 
@@ -83,7 +83,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 ### Phase 4 — Block menu
 
-- [ ] **P4.1** Block handle & menu trigger
+- [x] **P4.1** Block handle & menu trigger
 - [ ] **P4.2** Menu content
 - [ ] **P4.3** Slash command _(stretch)_
 
@@ -183,6 +183,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P3.3 | Sidebar rebuilt as a tree on P3.1 hooks (`SidebarPages` + `PageTreeRow`) | Notion behavior: icon↔chevron swap on row hover/focus-within/expanded via Panda nested selectors (no per-row state); toggle is a real button (keyboard/touch); childless rows render plain icons; `+` button hover/focus-visible + always-on for `(hover: none)` touch. Keyboard: arrows expand/collapse/navigate, Enter opens natively on links; Up/Down move between rows. Expanded set in versioned localStorage; create auto-expands + navigates. Router mocked in specs — real navigation covered by P7.1 flows. |
 | 2026-10-08 | P3.4 | `PageHeader` (breadcrumbs + icon button + debounced title) replaces the placeholder heading | Title input syncs from cache when unfocused, saves via `useRenamePage` (500ms lodash.debounce, already a dep), reverts empties locally. Icon button drives `EmojiPicker` → `usePageIcon` (set/clear). Breadcrumb links to ancestors. All writes flow through the shared cache → sidebar/header/cards update together. Fixed the `INEFFECTIVE_DYNAMIC_IMPORT` on epr (type-only static imports; real 333 kB lazy chunk). |
 | 2026-10-08 | P3.5 | Archive UX via shared `useArchiveFlow` + Base UI Toast/Menu/Dialog; row menu owns icon changes | `hooks/useArchiveFlow.ts` — archive → toast with Undo (restore) → redirect when the open page was archived (parent, else fallback root, else `/`). `components/ui/Toaster.tsx` — `ToasterHost` mounted once in `Layout` above router content; `useToastManager` lives on the `Toast` namespace (not the `toast` barrel — fixed). `PageRowMenu` — Base UI Menu with Rename / Change-icon (EmojiPicker embedded, set/clear) / Delete; sidebar confirms only when `hasChildren`, header confirms when children exist, both show archived banner with Restore in header. |
+| 2026-10-08 | P4.1 | `BlockHandlePlugin` wraps the drag plugin: `+` insert-below + `⋮` trigger, focus supplement, ResizeObserver repositioning | Click-vs-drag is the browser's native drag threshold (plugin's `draggable` wrapper; no mousedown prevention, preserving its blur/focus restore). `⋮` click selects the block (range for elements, node selection for decorators — `DecoratorNode` has no `select()` in 0.49) and fires `onOpenMenu` where the P4.2 popover attaches. Positioning mirrors plugin math (`SPACE=4`, first-line centering; zoom assumed 1). `isOnMenu` covers only the handle root — P4.2 popover must join it. Helpers live in `plugins/blockHandle.ts` (keeps `only-export-components` clean). |
 
 ---
 
@@ -221,6 +222,7 @@ _Add as features land. Used for P6.3 and P7.\*._
 - [ ] _Search by title and by body text → navigate to result_
 - [ ] _Install PWA; open offline_
 - [ ] _360px width: drawer sidebar, block menu via touch_
+- [ ] _Hover a block → `+`/`⋮` handle appears at first-line height → click `+` inserts + focuses a paragraph below → click `⋮` selects the block → drag the handle reorders (no menu opens, no click fires) → type to grow the block, handle tracks height_
 
 ---
 
@@ -244,6 +246,20 @@ _Newest first. One entry per working session. Keep entries short and factual._
 ```
 
 ### Entries
+
+### 2026-10-08 — agent — P4.1
+
+**Goal:** Block handle (`+` insert + `⋮` menu trigger) on the drag plugin for every block type.
+**Outcome:** done (pointer/touch behavior left to manual scripts).
+**Changes:**
+
+- `plugins/blockHandle.ts` (new) — `positionHandle`/`hideHandle` (mirrors plugin math), `readAnchoredBlockKey` (climbs nested DOM to top-level key), `insertParagraphBelow` (single-update insert + caret, top-level only), `selectBlock` (range vs node selection).
+- `plugins/BlockHandlePlugin.tsx` (new) — `BlockHandleButtons` (`+`/`⋮`, BiPlus/BiDotsVerticalRounded, token styling, toolbar role) + wrapper: hover via plugin `onElementChanged`, `focusin/out` supplement (plugin is mousemove-only), ResizeObserver repositioning, `⋮` selects then fires `onOpenMenu` (P4.2 attaches popover).
+- `plugins/BlockHandlePlugin.spec.tsx` (new, 13 tests) — positioning math incl. line-height fallback, anchor resolution incl. nested climb, insert below all 5 element/decorator kinds + refusals, element + decorator selection, button wiring + null no-op.
+- `Editor.tsx` — inline `::` stub replaced by `<BlockHandlePlugin>`; moved styles/refs deleted.
+  **Verification:** frontend 117/117 (incl. 13 new); `pnpm typecheck/lint/test/build` + e2e 10/10 green (lint 0 errors, pre-existing warnings only). Real pointer drag-vs-click + touch left as manual scripts.
+  **Decisions:** P4.1 row (native threshold, decorator selection, focus supplement, helper split, isOnMenu note).
+  **Follow-ups:** P4.2 menu content (Turn-into from `BLOCK_TYPES`, insert-below picker, duplicate, delete; popover must join `isOnMenu`).
 
 ### 2026-10-08 — agent — P3.5
 
@@ -541,6 +557,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P4.1 Block handle & menu trigger** — extend the drag plugin handle area: `+` (insert below) + `⋮⋮` (click opens menu, drag starts drag); anchored to hovered/focused block, all block types. Consumes the shared `BLOCK_TYPES` registry (no hardcoded type lists).
-- Gotchas: click-vs-drag disambiguation; handle tracks block height changes; hover-only UI needs keyboard/focus + touch equivalents (§3.7, P6.3 prep); dev stack running (postgres host 7100, server :3000, app :1338).
-- Working tree has uncommitted P3.5 work — commit `feat(pages): page actions and archive UX (P3.5)` (never push).
+- Start with **P4.2 Menu content** — popover menu on the P4.1 `onOpenMenu` hook: Turn-into (generated from `BLOCK_TYPES`, current type indicated), Insert-below, Duplicate (new block ID + fractional position below), Delete. Hide/disable Turn-into + Duplicate for child-page blocks. Keyboard nav, type-ahead filter, Escape closes + restores focus. Single undo step each; verify DB persistence.
+- Gotchas: popover must portal inside the handle root or join `isOnMenu`, or the handle hides while open; reuse `convertBlock` (top-level calls only); duplicate mints a fresh block ID via `createBlockId`; child-page delete follows §3.1 archive lifecycle (already in SyncPlugin — deleting the block archives); dev stack running (postgres host 7100, server :3000, app :1338).
+- Working tree has uncommitted P4.1 work — commit `feat(editor): block handle and menu trigger (P4.1)` (never push).

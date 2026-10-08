@@ -8,8 +8,8 @@ import {
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
-import { DraggableBlockPlugin_EXPERIMENTAL } from "@lexical/react/LexicalDraggableBlockPlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
+import BlockHandlePlugin from "./plugins/BlockHandlePlugin";
 import SyncPlugin from "./plugins/SyncPlugin";
 import HydratePlugin from "./plugins/HydratePlugin";
 import MarkdownPlugin from "./plugins/MarkdownPlugin";
@@ -40,27 +40,6 @@ import { css } from "../../../styled-system/css";
 const containerStyle = css({
   position: "relative",
   pl: 6,
-});
-
-const targetLineStyle = css({
-  position: "absolute",
-  top: 0,
-  left: 0,
-  height: "4px",
-  background: "blue.9",
-  opacity: 0,
-  pointerEvents: "none",
-  willChange: "transform",
-});
-const dragHandleStyle = css({
-  position: "absolute",
-  top: 0,
-  left: 0,
-  opacity: 0,
-  willChange: "transform",
-  cursor: "grab",
-  zIndex: 10,
-  "&:active": { cursor: "grabbing" },
 });
 
 const heading1Style = css({
@@ -140,8 +119,6 @@ type EditorProps = {
 function Editor({ pageId }: EditorProps) {
   // Maps Block IDs to their order
   const orderMapRef = useRef<Map<string, string>>(new Map());
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const targetLineRef = useRef(null);
   const containerRef = useRef(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -192,20 +169,9 @@ function Editor({ pageId }: EditorProps) {
         <SyncPlugin pageId={pageId} orderMapRef={orderMapRef} />
 
         {loaded && (
-          <DraggableBlockPlugin_EXPERIMENTAL
+          <BlockHandlePlugin
             // @ts-expect-error - We guarantee this ref exists in `useEffect` using `loaded` state
             anchorElem={containerRef.current}
-            menuRef={menuRef}
-            targetLineRef={targetLineRef}
-            menuComponent={
-              <div ref={menuRef} className={dragHandleStyle}>
-                ::
-              </div>
-            }
-            targetLineComponent={
-              <div ref={targetLineRef} className={targetLineStyle} />
-            }
-            isOnMenu={(el) => menuRef.current?.contains(el) ?? false}
           />
         )}
       </LexicalComposer>
