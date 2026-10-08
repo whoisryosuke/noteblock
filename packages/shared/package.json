@@ -26,6 +26,11 @@
       "types": "./src/text.ts",
       "import": "./src/text.ts",
       "default": "./src/text.ts"
+    },
+    "./search": {
+      "types": "./src/search.ts",
+      "import": "./src/search.ts",
+      "default": "./src/search.ts"
     }
   },
   "scripts": {

@@ -208,8 +208,15 @@ describe("slash menu integration", () => {
     expect(screen.queryByRole("option", { name: "Quote" })).toBeNull();
 
     await user.keyboard("{Enter}");
-    // The pick applies in a microtask past the plugin's update commit.
-    await act(async () => {});
+    // The pick applies in a microtask past the plugin's update commit;
+    // poll for the settled state instead of assuming flush timing.
+    await vi.waitFor(() => {
+      let type = "";
+      editor.read(() => {
+        type = $getRoot().getFirstChild()?.getType() ?? "";
+      });
+      expect(type).toBe("custom-heading-1");
+    });
     expect(screen.queryByRole("option")).toBeNull();
     editor.read(() => {
       expect($getRoot().getFirstChild()?.getType()).toBe("custom-heading-1");

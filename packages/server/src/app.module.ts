@@ -9,6 +9,8 @@ import { PageController } from './page/page.controller';
 import { BlockController } from './block/block.controller';
 import { FolderController } from './folder/folder.controller';
 import { FolderService } from './folder/folder.service';
+import { SearchController } from './search/search.controller';
+import { SearchService } from './search/search.service';
 
 @Module({
   imports: [ConfigModule.forRoot()],
@@ -17,6 +19,7 @@ import { FolderService } from './folder/folder.service';
     PageController,
     BlockController,
     FolderController,
+    SearchController,
   ],
   providers: [
     AppService,
@@ -24,6 +27,7 @@ import { FolderService } from './folder/folder.service';
     PagesService,
     BlockService,
     FolderService,
+    SearchService,
   ],
 })
 export class AppModule {}
