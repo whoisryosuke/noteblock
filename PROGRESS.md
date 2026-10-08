@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P6.3 done — Phase 6 complete)_
+**Last updated:** _2026-10-08 by agent (P7.1 done)_
 **Current phase:** Phase 7 — Hardening & release prep
-**Current task:** P7.1 (next)
+**Current task:** P7.2 (next)
 
 ---
 
@@ -101,7 +101,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 ### Phase 7 — Hardening & release prep
 
-- [ ] **P7.1** Test pass
+- [x] **P7.1** Test pass
 - [ ] **P7.2** Performance
 - [ ] **P7.3** Accessibility & polish
 - [ ] **P7.4** Docs
@@ -191,7 +191,8 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P5.3 | Search modal: Cmd/Ctrl+K + sidebar button, debounced `useSearch`, keyboard nav, mobile full-screen | `SearchModalProvider` in `Layout` (shortcut + open state via `useSearchModal`); Base UI Dialog (native Escape/focus-trap), 250ms debounced query, arrows/Enter navigation, loading/empty/error+retry states, empty query shows recents. Rows link to pages with icon, client-resolved breadcrumbs (cached `usePageDetail`), first snippet via `sanitizeSnippet` (mark-only `<mark>` allowlist, unwraps the rest). Popup is full-screen on mobile, top-anchored card on md+ (Panda responsive objects, drawer-recipe precedent). |
 | 2026-10-08 | P6.1 | PWA shell: `vite-plugin-pwa@2` generateSW + manifest + icons + update prompt + offline banner | `src/lib/pwa.ts` (tested data): manifest (Noteblock, token `#fcfcfc` colors, 192/512/maskable PNGs generated via throwaway PIL script), precache shell+assets, `NetworkOnly` API rule (origin-agnostic `isApiRequest`). `useRegisterSW` behind `lib/pwaRegister` seam (virtual id unmockable in vitest); `UpdatePrompt` (prompt-type update → Reload) + `OfflineBanner` (amber, online/offline events) mounted in `Layout`; title → Noteblock. `workbox-window` added as direct dep (pnpm can't resolve it from the virtual module otherwise — build failed before). |
 | 2026-10-08 | P6.2 | Responsive shell: viewport-fit, safe areas, drawer dismisses on navigate | `viewport-fit=cover` in `index.html`; safe-area insets via inline `style` (Panda can't express `env()` — §3.7 exception) on the drawer popup (left) and the full-screen search modal (top/bottom); `100dvh`/`100dvw` already used everywhere fixed (audited: no `100vh` left). Sidebar stays an overlay drawer at all breakpoints with swipe/backdrop; now closes on every navigation (pathname effect) and its trigger/close are labeled. Tried `key={pathname}` remount instead — leaves stale portal DOM, reverted. 360px + keyboard-shift left as manual scripts. |
-| 2026-10-08 | P6.3 | Touch: 44px targets on `(hover: none)`, long-press drag shim, popover guards | Touch targets raised to 11 units (44px) under `@media (hover: none)` only — block handle, sidebar toggle/add/menu/new-page/search, header icon+menu, both menu item sets, dialog buttons, toaster actions, drawer close; desktop density untouched. `mobile-drag-drop` (lazy dynamic import, touch-only, `holdToDrag: 350`) shims HTML5 DnD for the drag plugin; handle buttons get `touchAction: none`. Tap-to-reveal already works via the P4.1 focusin supplement (tap focuses the block). EmojiPicker popup capped at `90vw`. No unit tests possible (needs layout/touch) — manual script extended. |
+| 2026-10-08 | P6.3 | Touch: 44px targets on `(hover: none)`, long-press drag shim, popover guards | Touch targets raised to 11 units (44px) under `@media (hover: none)` only — block handle, sidebar toggle/add/menu/new-page/search, header icon+menu, both menu item sets, dialog buttons, toaster actions, drawer close; desktop density untouched. `mobile-drag-drop` (lazy dynamic import, touch-only, `holdToDrag: 350`) shims HTML5 DnD for the drag plugin; handle buttons get `touchAction: none`. Tap-to-reveal already works via the P4.1 focusin supplement (tap focuses the block). EmojiPicker popup capped at `90vw`. Long-press drag needs real touch (manual script). |
+| 2026-10-08 | P7.1 | Coverage audit + fills: hydration round-trip, conversion sync, snippet cap, 3-level nesting | Audit: nodes/conversion/tree/search well covered; gaps were hydration (no spec), conversion persistence, snippet cap, deep nesting. Added `HydratePlugin.spec` (7-type reload incl. decorator via mocked cache, unknown-skip, empty), SyncPlugin conversion-sync test (async-act lesson: non-discrete commits need async flush), search snippet-cap e2e, pages 3-level breadcrumb + multi-child order e2e. Removed HydratePlugin's leftover `console.log`s. Flows without Playwright stay on jsdom integration specs + manual scripts. |
 | 2026-10-08 | bugfix | `nextRootPosition` tolerates legacy P1.1 backfill keys; CORS reflects request origin | User-reported: sidebar create always 500'd (`invalid order key head: 0` — `generateKeyBetween` throws on `00000001`-style keys, and all 4 dev rows carry them). Fix starts a fresh `a0…` chain that sorts after legacy rows (digits < letters); regression e2e seeds a legacy row then asserts create + tree order. E2e never caught it (test DB starts empty). CORS: fixed `http://localhost:1338` broke the app served via `:5173` or `127.0.0.1`; `origin: true` reflects (fine for single-user local app). `childBlockOrder` has the same latent shape but stored block orders are all valid — left alone. |
 
 ---
@@ -258,6 +259,20 @@ _Newest first. One entry per working session. Keep entries short and factual._
 ```
 
 ### Entries
+
+### 2026-10-08 — agent — P7.1
+
+**Goal:** Fill test gaps (round-trips, conversion, sync, search, tree).
+**Outcome:** done.
+**Changes:**
+
+- `plugins/HydratePlugin.spec.tsx` (new, 3 tests) — 7-type reload round-trip (scrambled storage order, ids/order map asserted, decorator via mocked query cache), legacy-type skip without priming, empty pages. Also removed the plugin's two `console.log`s.
+- `plugins/SyncPlugin.spec.tsx` (+1) — converted block syncs its new type (lesson: non-discrete `editor.update` commits need `await act(async…)`; sync `act` left the old state flushing).
+- `search.e2e-spec.ts` (+1) — snippet cap ≤3 over 5 matching blocks.
+- `pages.e2e-spec.ts` (+1) — 3-level breadcrumb chain + second-child block ordering.
+  **Verification:** frontend 163/163 (incl. 5 new); e2e 21/21 (incl. 2 new); `pnpm typecheck/lint/test/build` green (lint 0 errors; fixed 2 spec type errors + 1 prettier quote style via `--fix`).
+  **Decisions:** P7.1 row (audit outcome, async-act lesson).
+  **Follow-ups:** P7.2 performance (1000-block page, sync batching, sidebar refetch audit).
 
 ### 2026-10-08 — agent — P6.3
 
@@ -696,6 +711,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P7.1 Test pass** — fill gaps: node round-trips, conversion, sync, search, tree endpoints (mostly covered — audit and fill), plus flow coverage without Playwright (none installed; use jsdom integration specs + manual scripts): create nested page, change icon, convert block, search, reload persistence.
-- Gotchas: audit per area before writing; e2e needs migrated `notesdb_test`; dev stack running with fresh images.
-- Working tree is clean — P6.2 (`e7fee83`) and P6.3 (this commit) in history (never push).
+- Start with **P7.2 Performance** — large page (≈1000 blocks) stays responsive: measure hydrate + edit flush cost headlessly, confirm sync debounce/batching (600ms + per-flush upserts), audit sidebar refetch behavior (mutations invalidate `["pages"]` — check for whole-tree refetch storms; scope query keys if needed).
+- Gotchas: measurement-first, no speculative optimization; jsdom/headless timings are relative; dev stack running.
+- Working tree has uncommitted P7.1 work — commit `test: fill hydration, sync, search, nesting gaps (P7.1)` (never push).

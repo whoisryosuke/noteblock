@@ -133,6 +133,30 @@ describe('Pages API (e2e)', () => {
     });
   });
 
+  it('nests three levels with full breadcrumbs and block-ordered children', async () => {
+    const root = await postPage({ title: 'Root' });
+    const child = await postPage({ title: 'Child', parentId: root.id });
+    const grandchild = await postPage({
+      title: 'Grandchild',
+      parentId: child.id,
+    });
+
+    const detailRes = await api().get(`/pages/${grandchild.id}`).expect(200);
+    const detail = bodyOf<ApiDetail>(detailRes);
+    expect(detail.breadcrumb.map((page) => page.title)).toEqual([
+      'Root',
+      'Child',
+    ]);
+
+    // Second child lands after the first (block order, not creation order).
+    const sibling = await postPage({ title: 'Sibling', parentId: root.id });
+    const childrenRes = await api()
+      .get(`/pages/${root.id}/children`)
+      .expect(200);
+    const children = bodyOf<ApiPage[]>(childrenRes);
+    expect(children.map((page) => page.id)).toEqual([child.id, sibling.id]);
+  });
+
   it('renames, sets icons, and returns breadcrumbs', async () => {
     const parent = await postPage({ title: 'Parent' });
     const child = await postPage({ title: 'Child', parentId: parent.id });

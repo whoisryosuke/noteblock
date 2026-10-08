@@ -120,6 +120,26 @@ describe('Search API (e2e)', () => {
     expect(await search('archived')).toEqual([]);
   });
 
+  it('caps snippets per page', async () => {
+    const page = await prisma.page.create({ data: { title: 'Capped' } });
+    for (let index = 0; index < 5; index++) {
+      await prisma.block.create({
+        data: {
+          pageId: page.id,
+          type: 'PARAGRAPH',
+          content: {},
+          order: `a${index}`,
+          searchableText: `capped keyword block number ${index}`,
+        },
+      });
+    }
+
+    const hits = await search('capped');
+    expect(hits).toHaveLength(1);
+    expect(hits[0].snippets.length).toBeLessThanOrEqual(3);
+    expect(hits[0].snippets.length).toBeGreaterThan(0);
+  });
+
   it('handles special characters without error', async () => {
     await seedPage("O'Brien notes", ['C++ (quoted) "stuff"']);
 

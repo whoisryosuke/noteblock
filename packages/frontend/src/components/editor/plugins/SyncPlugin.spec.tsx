@@ -4,7 +4,14 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
-import { $createTextNode, $getRoot, type LexicalEditor } from "lexical";
+import {
+  $createTextNode,
+  $getNodeByKey,
+  $getRoot,
+  type ElementNode,
+  type LexicalEditor,
+  type NodeKey,
+} from "lexical";
 import { act, cleanup, render } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +20,11 @@ import {
   CustomParagraphNode,
   paragraphNodeConfig,
 } from "../nodes/ParagraphNode";
+import {
+  CustomHeading1Node,
+  headingNodeConfig,
+} from "../nodes/HeadingNode";
+import { convertBlock } from "../nodes/block";
 import SyncPlugin from "./SyncPlugin";
 
 vi.mock("../../../services/api/block", () => ({
@@ -58,7 +70,12 @@ function mount(pageId = "page-1") {
     <LexicalComposer
       initialConfig={{
         namespace: "sync-spec",
-        nodes: [CustomParagraphNode, paragraphNodeConfig],
+        nodes: [
+          CustomParagraphNode,
+          paragraphNodeConfig,
+          CustomHeading1Node,
+          headingNodeConfig,
+        ],
         onError: (error) => {
           throw error;
         },
@@ -159,6 +176,44 @@ describe("SyncPlugin dirty-block sync", () => {
     // Appended after `a0` with nothing to the right.
     expect(payload?.order).toBe("a1");
     expect(orderMapRef.current.get(payload?.id ?? "")).toBe("a1");
+  });
+
+  it("upserts a converted block with its new type", async () => {
+    const { editor, orderMapRef } = mount();
+    let blockId = "";
+    let nodeKey = "" as NodeKey;
+    update(editor, () => {
+      $getRoot().clear();
+      const para = new CustomParagraphNode("conv-1");
+      para.append($createTextNode("convert me"));
+      $getRoot().append(para);
+      blockId = para.getBlockId();
+      nodeKey = para.getKey();
+    });
+    orderMapRef.current.set(blockId, "a0");
+    upsertMock.mockClear();
+
+    let target: ElementNode | null = null;
+    editor.read(() => {
+      const node = $getNodeByKey(nodeKey);
+      if (node && node.getType() === "custom-paragraph") {
+        target = node as ElementNode;
+      }
+    });
+    if (!target) throw new Error("setup failed");
+    const source: ElementNode = target;
+    // Async act: convertBlock's non-discrete update commits in a microtask.
+    await act(async () => {
+      convertBlock(editor, source, () => new CustomHeading1Node());
+    });
+    flush();
+
+    expect(upsertMock).toHaveBeenCalledTimes(1);
+    expect(upsertMock.mock.calls[0][0]).toMatchObject({
+      id: blockId,
+      type: "HEADING_1",
+      order: "a0",
+    });
   });
 
   it("removes a deleted block", () => {

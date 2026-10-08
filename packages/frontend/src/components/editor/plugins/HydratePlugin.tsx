@@ -44,7 +44,6 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
   useEffect(() => {
     if (hydratedRef.current) return;
     hydratedRef.current = true;
-    console.log("hydrating from db");
 
     let cancelled = false;
     const syncBlocks = async () => {
@@ -62,8 +61,6 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
         knownBlocks.forEach((block) => {
           orderMapRef.current.set(block.id, block.order);
         });
-
-        console.log("got blocks!", knownBlocks);
 
         const serializedNodes = knownBlocks.map((block) =>
           JSON.stringify(block.content),
