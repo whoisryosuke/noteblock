@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P6.1 done)_
+**Last updated:** _2026-10-08 by agent (P6.2 done)_
 **Current phase:** Phase 6 — PWA & mobile
-**Current task:** P6.2 (next)
+**Current task:** P6.3 (next)
 
 ---
 
@@ -44,7 +44,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 Known pre-existing failures (do not fix unless a task requires it):
 
 - Host port 5432 is occupied by an unrelated project (`social-media-queue-db-1`); noteblock postgres is therefore mapped to **host 7100 → container 5432** (see Decisions). Host-side `DATABASE_URL` uses `localhost:7100` (`packages/server/.env`, gitignored; `.env.example` updated to match). In-container `DATABASE_URL` still uses `postgres:5432` (unchanged).
-- Lint warnings (exit 0, left as-is): oxlint `only-export-components` in the 3 TanStack Router route files (required pattern), `refs` access in `Editor.tsx` (guarded by `loaded` state), `exhaustive-deps` in `SyncPlugin.tsx` (see Backlog), `{icon && icon}` in `Dropdown.tsx`; eslint `no-unsafe-argument(any)` in the 3 `findAll` controllers + `no-floating-promises` in `server/src/main.ts`.
+- Lint warnings (exit 0, left as-is): oxlint `only-export-components` in the 3 TanStack Router route files (required pattern), `refs` access in `Editor.tsx` (guarded by `loaded` state), `exhaustive-deps` in `SyncPlugin.tsx` (see Backlog), `{icon && icon}` in `Dropdown.tsx`, `set-state-in-effect` in `Sidebar.tsx` (close-on-navigate; same-value sets are no-ops, no event to hang on instead); eslint `no-unsafe-argument(any)` in the 3 `findAll` controllers + `no-floating-promises` in `server/src/main.ts`.
 
 ---
 
@@ -96,7 +96,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 ### Phase 6 — PWA & mobile
 
 - [x] **P6.1** PWA shell
-- [ ] **P6.2** Responsive layout
+- [x] **P6.2** Responsive layout
 - [ ] **P6.3** Touch ergonomics
 
 ### Phase 7 — Hardening & release prep
@@ -190,6 +190,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P5.2 | `GET /search` (titles via trigram ILIKE, content via `@@` + rank + `<mark>` headlines, grouped, archived-excluded) | One `SearchService` file, static SQL with bound params only (`tsquery` built from sanitized word tokens). Title match = ANY token substring (trigram-indexable); content = ALL tokens AND with last-token prefix; title hits rank first, then max block rank, then recency (10 pages / 3 snippets). Empty query → recent pages, same shape. Shared `search.ts` (`SearchHit`, limits, tokenize/tsquery builders) exported via `./search` for the P5.3 modal. |
 | 2026-10-08 | P5.3 | Search modal: Cmd/Ctrl+K + sidebar button, debounced `useSearch`, keyboard nav, mobile full-screen | `SearchModalProvider` in `Layout` (shortcut + open state via `useSearchModal`); Base UI Dialog (native Escape/focus-trap), 250ms debounced query, arrows/Enter navigation, loading/empty/error+retry states, empty query shows recents. Rows link to pages with icon, client-resolved breadcrumbs (cached `usePageDetail`), first snippet via `sanitizeSnippet` (mark-only `<mark>` allowlist, unwraps the rest). Popup is full-screen on mobile, top-anchored card on md+ (Panda responsive objects, drawer-recipe precedent). |
 | 2026-10-08 | P6.1 | PWA shell: `vite-plugin-pwa@2` generateSW + manifest + icons + update prompt + offline banner | `src/lib/pwa.ts` (tested data): manifest (Noteblock, token `#fcfcfc` colors, 192/512/maskable PNGs generated via throwaway PIL script), precache shell+assets, `NetworkOnly` API rule (origin-agnostic `isApiRequest`). `useRegisterSW` behind `lib/pwaRegister` seam (virtual id unmockable in vitest); `UpdatePrompt` (prompt-type update → Reload) + `OfflineBanner` (amber, online/offline events) mounted in `Layout`; title → Noteblock. `workbox-window` added as direct dep (pnpm can't resolve it from the virtual module otherwise — build failed before). |
+| 2026-10-08 | P6.2 | Responsive shell: viewport-fit, safe areas, drawer dismisses on navigate | `viewport-fit=cover` in `index.html`; safe-area insets via inline `style` (Panda can't express `env()` — §3.7 exception) on the drawer popup (left) and the full-screen search modal (top/bottom); `100dvh`/`100dvw` already used everywhere fixed (audited: no `100vh` left). Sidebar stays an overlay drawer at all breakpoints with swipe/backdrop; now closes on every navigation (pathname effect) and its trigger/close are labeled. Tried `key={pathname}` remount instead — leaves stale portal DOM, reverted. 360px + keyboard-shift left as manual scripts. |
 | 2026-10-08 | bugfix | `nextRootPosition` tolerates legacy P1.1 backfill keys; CORS reflects request origin | User-reported: sidebar create always 500'd (`invalid order key head: 0` — `generateKeyBetween` throws on `00000001`-style keys, and all 4 dev rows carry them). Fix starts a fresh `a0…` chain that sorts after legacy rows (digits < letters); regression e2e seeds a legacy row then asserts create + tree order. E2e never caught it (test DB starts empty). CORS: fixed `http://localhost:1338` broke the app served via `:5173` or `127.0.0.1`; `origin: true` reflects (fine for single-user local app). `childBlockOrder` has the same latent shape but stored block orders are all valid — left alone. |
 
 ---
@@ -255,6 +256,21 @@ _Newest first. One entry per working session. Keep entries short and factual._
 ```
 
 ### Entries
+
+### 2026-10-08 — agent — P6.2
+
+**Goal:** Responsive shell gaps (viewport, safe areas, drawer UX).
+**Outcome:** done (360px + keyboard-shift left as manual scripts).
+**Changes:**
+
+- `index.html` — `viewport-fit=cover`.
+- `Sidebar.tsx` — closes on pathname change (effect; accepted lint warning documented), labeled trigger/close buttons.
+- `SearchModal.tsx` + drawer popup — `env(safe-area-inset-*)` via inline `style` (Panda can't express `env()`).
+- `Sidebar.spec.tsx` (new, 1 test) — trigger label + dismiss-on-navigate.
+- Audit: `100dvh` everywhere fixed (no `100vh`); popovers/menus min-widths ≤320px; code blocks contain their own x-scroll.
+  **Verification:** frontend 159/159 (incl. 1 new); `pnpm typecheck/lint/test/build` + e2e 19/19 green (lint 0 errors; 1 documented new warning). Reverted a `key={pathname}` remount (stale portal DOM).
+  **Decisions:** P6.2 row (effect over remount, style-prop exception).
+  **Follow-ups:** P6.3 touch ergonomics (44px targets, tap-to-reveal handle, long-press drag, bottom sheets).
 
 ### 2026-10-08 — agent — P6.1
 
@@ -665,6 +681,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P6.2 Responsive layout** — below the tablet breakpoint the sidebar becomes an off-canvas drawer (check current `Sidebar` drawer behavior — it may already qualify), hamburger in page header, close on navigation, `viewport-fit=cover` + safe-area insets + `100dvh` audit, no horizontal scroll at 360px.
-- Gotchas: Panda breakpoints (`sm640/md768/lg1024/...`); mobile-first; verify at 360px width; dev stack running with fresh images.
-- Working tree has uncommitted P6.1 work — commit `feat(pwa): installable shell with update prompt (P6.1)` (never push).
+- Start with **P6.3 Touch ergonomics** — 44px minimum hit targets audit (handle buttons are 7-unit ≈28px — enlarge hit area), tap-a-block reveals the handle (touch alternative to hover), drag via long-press handle, emoji picker/search/menus as bottom sheets or full-screen on small screens (search modal already full-screen; check EmojiPicker popover + block menu), sidebar chevron as separate tap target (row toggle already a real button — verify size).
+- Gotchas: `(hover: none)` CSS already keeps row `+`/toggle visible on touch; verify sizes in Panda units (4px base? check spacing scale — 11 units = 44px); manual script on emulated touch required; dev stack running.
+- Working tree has uncommitted P6.2 work — commit `feat(layout): responsive shell gaps (P6.2)` (never push).

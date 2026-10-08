@@ -43,7 +43,6 @@ const popupStyle = css({
   boxShadow: "lg",
   zIndex: 100,
 });
-
 const srOnlyStyle = css({
   position: "absolute",
   width: "1px",
@@ -231,7 +230,15 @@ function SearchDialog() {
     <Dialog.Root open={isOpen} onOpenChange={setOpen}>
       <Dialog.Portal>
         <Dialog.Backdrop className={backdropStyle} />
-        <Dialog.Popup className={popupStyle} aria-label="Search">
+        <Dialog.Popup
+          className={popupStyle}
+          // Notch/status-bar insets on full-screen mobile (§3.7 exception).
+          style={{
+            paddingTop: "env(safe-area-inset-top)",
+            paddingBottom: "env(safe-area-inset-bottom)",
+          }}
+          aria-label="Search"
+        >
           <Dialog.Title className={srOnlyStyle}>Search pages</Dialog.Title>
           <div className={inputRowStyle}>
             <BiSearch aria-hidden="true" />
