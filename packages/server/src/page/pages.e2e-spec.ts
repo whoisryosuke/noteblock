@@ -87,6 +87,23 @@ describe('Pages API (e2e)', () => {
     });
   });
 
+  it('creates a root page after legacy backfill positions without 500', async () => {
+    // P1.1 backfilled `00000001`-style positions, which are not valid
+    // fractional-index keys (user-reported: sidebar create always failed
+    // once such rows existed). The server must start a fresh chain.
+    await prisma.page.create({
+      data: { title: 'Legacy', position: '00000001' },
+    });
+
+    const created = await postPage({ title: 'Fresh' });
+    expect(typeof created.position).toBe('string');
+    expect(created.position).not.toBe('00000001');
+
+    const treeRes = await api().get('/pages/tree').expect(200);
+    const tree = bodyOf<ApiTreeNode[]>(treeRes);
+    expect(tree.map((node) => node.title)).toEqual(['Legacy', 'Fresh']);
+  });
+
   it('creates a child page with its child_page block in one request', async () => {
     const parent = await postPage({ title: 'Parent' });
     const child = await postPage({ title: 'Child', parentId: parent.id });

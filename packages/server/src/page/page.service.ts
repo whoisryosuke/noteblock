@@ -248,7 +248,15 @@ export class PagesService {
       where: { parentId: null, archivedAt: null, position: { not: null } },
       orderBy: { position: 'desc' },
     });
-    return generateKeyBetween(last?.position ?? null, null);
+    try {
+      return generateKeyBetween(last?.position ?? null, null);
+    } catch {
+      // Legacy P1.1 backfill keys (`00000001`-style) are not fractional-index
+      // keys and make generateKeyBetween throw (500 on create). Start a
+      // fresh chain instead: ASCII digits sort before letters, so the new
+      // page lands after all legacy rows, and later creates chain off it.
+      return generateKeyBetween(null, null);
+    }
   }
 
   private async childBlockOrder(
