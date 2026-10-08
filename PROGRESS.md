@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P4.3 done — Phase 4 complete)_
+**Last updated:** _2026-10-08 by agent (P5.1 done)_
 **Current phase:** Phase 5 — Search
-**Current task:** P5.1 (next)
+**Current task:** P5.2 (next)
 
 ---
 
@@ -89,7 +89,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 ### Phase 5 — Search
 
-- [ ] **P5.1** Search index migration
+- [x] **P5.1** Search index migration
 - [ ] **P5.2** Search endpoint
 - [ ] **P5.3** Search modal
 
@@ -186,6 +186,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P4.1 | `BlockHandlePlugin` wraps the drag plugin: `+` insert-below + `⋮` trigger, focus supplement, ResizeObserver repositioning | Click-vs-drag is the browser's native drag threshold (plugin's `draggable` wrapper; no mousedown prevention, preserving its blur/focus restore). `⋮` click selects the block (range for elements, node selection for decorators — `DecoratorNode` has no `select()` in 0.49) and fires `onOpenMenu` where the P4.2 popover attaches. Positioning mirrors plugin math (`SPACE=4`, first-line centering; zoom assumed 1). `isOnMenu` covers only the handle root — P4.2 popover must join it. Helpers live in `plugins/blockHandle.ts` (keeps `only-export-components` clean). |
 | 2026-10-08 | P4.2 | Block menu: registry turn-into + insert/duplicate/delete; SyncPlugin dirty-block fix (required) | Menu (`BlockMenu` + ops in `blockMenuOps.ts`): turn-into from `TURN_INTO_TARGETS` (registry minus child_page, current checked), insert paragraph, duplicate (exportBlock round-trip, fresh id, clone selected), delete (SyncPlugin delete → archive lifecycle). Child pages hide turn-into/duplicate. Grip is now the Base UI `Menu.Trigger`; popover portals inside the handle root (isOnMenu holds). Filter input stops keys natively (menu typeahead would swallow them). **SyncPlugin was only syncing drag-moves + deletes** — text edits/inserts/conversions never reached the DB (dirtyBlockIds computed but unused; proven by failing tests). Fix upserts every dirty top-level block; reorder branch kept (now usually a no-op). |
 | 2026-10-08 | P4.3 | Slash picker on `LexicalTypeaheadMenuPlugin`, sharing P4.2's registry list + filter | Trigger restricted to slashes on otherwise-empty blocks (`slashTriggerBlockKey`: full block text must be `"/"+query`); options from `filterTurnIntoOptions` (labels + keywords, shared with `BlockMenu`). Cursor-anchored portal (like the default renderer — never reassign the plugin's anchor ref). `onSelectOption` runs inside the plugin's update: capture key inline, `closeMenu`, defer `applySlashOption` past commit (convert owns its update; 2 undo steps, documented). jsdom needs Range-rect + ResizeObserver stubs (documented in spec). |
+| 2026-10-08 | P5.1 | Search indexes: `searchTsv` generated column + GIN, `pg_trgm` + title trigram GIN, NULL backfill | Migration `20261008181000_search_indexes` (hand-authored like P1.1): `CREATE EXTENSION pg_trgm`; backfill `searchableText` from Lexical JSON via `jsonb_path_query(content,'$.**.text')` (NULL rows only — 10 of 18 dev rows); `searchTsv tsvector GENERATED ALWAYS AS (to_tsvector('english',coalesce(...))) STORED` + GIN; trigram GIN on `Page.title`. Schema declares `Unsupported("tsvector")` (type mapping only). Rollback documented in the migration header (manual; Prisma has no downs). **Verified `migrate diff` is NOT clean**: it flags both GIN indexes + the generated expression for removal — diff output must never be applied blindly (also noted in schema comment). |
 | 2026-10-08 | bugfix | `nextRootPosition` tolerates legacy P1.1 backfill keys; CORS reflects request origin | User-reported: sidebar create always 500'd (`invalid order key head: 0` — `generateKeyBetween` throws on `00000001`-style keys, and all 4 dev rows carry them). Fix starts a fresh `a0…` chain that sorts after legacy rows (digits < letters); regression e2e seeds a legacy row then asserts create + tree order. E2e never caught it (test DB starts empty). CORS: fixed `http://localhost:1338` broke the app served via `:5173` or `127.0.0.1`; `origin: true` reflects (fine for single-user local app). `childBlockOrder` has the same latent shape but stored block orders are all valid — left alone. |
 
 ---
@@ -251,6 +252,20 @@ _Newest first. One entry per working session. Keep entries short and factual._
 ```
 
 ### Entries
+
+### 2026-10-08 — agent — P5.1
+
+**Goal:** Search index migration (tsvector + trigram) with backfill and proof.
+**Outcome:** done.
+**Changes:**
+
+- `server/prisma/schema.prisma` — `Block.searchTsv Unsupported("tsvector")?` (type mapping only + diff warning comment); client regenerated.
+- `server/prisma/migrations/20261008181000_search_indexes/migration.sql` (new) — extension, NULL-only backfill, generated column + both GIN indexes, header documents rollback + diff caveat.
+- Deployed via `migrate deploy` to BOTH `notesdb` (dev: 18/18 vectors, 10 backfilled) and `notesdb_test`.
+- EXPLAIN proof on seeded `notesdb_test` (500 pages/1000 blocks): `searchTsv @@ to_tsquery` → Bitmap Index Scan naturally; title `%` and `ILIKE '%…%'` → Bitmap Index Scan on the trigram index (shown with `enable_seqscan=off`; the 501-row table seq-scans by cost at this scale).
+  **Verification:** `prisma validate`; e2e 11/11 (truncate-compatible); `pnpm typecheck/lint/test` green (lint 0 errors, pre-existing warnings only). `migrate diff` check run deliberately to document its flags.
+  **Decisions:** P5.1 row (generated column, backfill scope, diff caveat).
+  **Follow-ups:** P5.2 search endpoint (`GET /search`, parameterized raw SQL, grouped results).
 
 ### 2026-10-08 — agent — P4.3
 
@@ -604,6 +619,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P5.1 Search index migration** — `tsvector` column (generated or trigger-maintained) + GIN index on block text; `pg_trgm` extension + trigram index on `Page.title`; backfill existing rows. Check installed Postgres version extensions first; migration must be reversible or documented.
-- Gotchas: generated columns can't use custom functions — likely need a trigger or `to_tsvector` generated column (immutable — allowed); Prisma `Unsupported("tsvector")`; verify `EXPLAIN` index usage on seeded data; migrate BOTH dev (`notesdb`) and test (`notesdb_test`) DBs.
-- Working tree has uncommitted P4.3 work — commit `feat(editor): slash command picker (P4.3)` (never push).
+- Start with **P5.2 Search endpoint** — `GET /search?q=` grouped by page (`{page, titleMatch, snippets[]}`), max N pages / M snippets, archived excluded, prefix matching for the last token, empty query → recent pages. Parameterized `$queryRaw` in one service file with tests (title hit, content hit, both, archived exclusion, special chars, injection attempt, empty query).
+- Gotchas: `websearch`-style `tsquery` needs input sanitizing (use `plainto_tsquery`/`websearch_to_tsquery` + `pg_trgm` `%` for titles); keep SQL in `server/src/search/`; snippets via `ts_headline`; needs `SearchModule` wiring in `AppModule`; e2e in `src/**/*.e2e-spec.ts` (runInBand, truncate-safe).
+- Working tree has uncommitted P5.1 work — commit `feat(search): fts and trigram index migration (P5.1)` (never push).

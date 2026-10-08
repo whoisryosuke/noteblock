@@ -1,7 +1,7 @@
 generator client {
-  provider        = "prisma-client-js"
-  output          = "../../shared/src/generated/prisma"
-  moduleFormat    = "cjs"
+  provider     = "prisma-client-js"
+  output       = "../../shared/src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
@@ -23,8 +23,8 @@ model Page {
   updatedAt DateTime @updatedAt
 
   // Pages can be inside a folder
-  folderId    String?
-  folder    Folder?   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  folderId String?
+  folder   Folder? @relation(fields: [folderId], references: [id], onDelete: Cascade)
 
   /// Nesting (§3.1 hybrid model): a child page is BOTH a Page row with
   /// `parentId` AND a `child_page` block inside the parent's content.
@@ -80,20 +80,20 @@ enum BlockType {
 }
 
 model Block {
-  id        String   @id @default(uuid())
-  pageId    String
-  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
-  
-  // Support for nesting (Sub-blocks)
-  parentId  String?
-  parent    Block?   @relation("BlockToBlock", fields: [parentId], references: [id])
-  children  Block[]  @relation("BlockToBlock")
+  id     String @id @default(uuid())
+  pageId String
+  page   Page   @relation(fields: [pageId], references: [id], onDelete: Cascade)
 
-  type      BlockType
-  content   Json     
-  
+  // Support for nesting (Sub-blocks)
+  parentId String?
+  parent   Block?  @relation("BlockToBlock", fields: [parentId], references: [id])
+  children Block[] @relation("BlockToBlock")
+
+  type    BlockType
+  content Json
+
   // Uses a String for Lexorank/Fractional Indexing
-  order     String   
+  order String
 
   // Extract searchable metadata from JSON into quick full-text search
   // @TODO: Replace with dedicated search engine
@@ -102,11 +102,21 @@ model Block {
   /// the shared `extractPlainText` helper (P1.2); basis for FTS in P5.1.
   searchableText String?
 
+  /// FTS vector over `searchableText` (P5.1). Maintained entirely by the
+  /// database (`GENERATED ALWAYS AS (to_tsvector(...)) STORED`, GIN-indexed
+  /// in migration `search_indexes`); app code never reads or writes it
+  /// (P5.2 queries it via `$queryRaw`). Declared here only so Prisma knows
+  /// the column type. WARNING: `migrate diff` still flags the generated
+  /// expression and the two raw-SQL GIN indexes for removal — never apply
+  /// such diff output blindly; search objects are hand-managed (see the
+  /// migration file header).
+  searchTsv Unsupported("tsvector")?
+
   /// The page embedded by this block, when `type` is `CHILD_PAGE`.
   /// Unique: a page is embedded at most once. Re-adding the block unarchives.
   childPageId String? @unique
   childPage   Page?   @relation("ChildPageReference", fields: [childPageId], references: [id], onDelete: Cascade)
-  
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
