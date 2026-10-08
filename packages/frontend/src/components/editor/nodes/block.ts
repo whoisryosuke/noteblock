@@ -112,6 +112,9 @@ export function convertBlock(
       throw new Error("convertBlock: source block is detached");
     }
     const target = createTarget();
+    if (!$isElementNode(target)) {
+      throw new Error("convertBlock: target must be an element block");
+    }
     setBlockId(target, getBlockId(current) ?? createBlockId());
     target.setFormat(current.getFormatType());
     target.setIndent(current.getIndent());

@@ -10,8 +10,8 @@ type Props = {
 
 /**
  * Lexical node types this editor build knows how to hydrate. Blocks with
- * other types (e.g. `custom-child-page` before P2.6 lands) are skipped, not
- * crashed on. P2.7 replaces this allowlist with the shared block registry.
+ * other types are skipped, not crashed on. P2.7 replaces this allowlist
+ * with the shared block registry.
  * IMPORTANT: the order map is primed only with loaded blocks — otherwise
  * SyncPlugin would mistake skipped blocks for deletions and remove them.
  */
@@ -22,6 +22,7 @@ const KNOWN_LEXICAL_TYPES = new Set([
   "custom-quote",
   "custom-callout",
   "custom-code",
+  "custom-child-page",
 ]);
 
 type BlockContent = {

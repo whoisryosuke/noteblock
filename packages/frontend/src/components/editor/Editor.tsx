@@ -34,6 +34,7 @@ import {
   CustomCodeNode,
   codeNodeConfig,
 } from "./nodes/CodeNode";
+import { CustomChildPageNode } from "./nodes/ChildPageNode";
 import { css } from "../../../styled-system/css";
 
 const containerStyle = css({
@@ -166,6 +167,7 @@ function Editor({ pageId }: EditorProps) {
       CustomCodeNode,
       CodeHighlightNode,
       codeNodeConfig,
+      CustomChildPageNode,
     ],
   };
 

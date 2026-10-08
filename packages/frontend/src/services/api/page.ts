@@ -2,6 +2,7 @@ import type { Page, Prisma } from "shared/types";
 import type { PageSummary } from "shared/pages";
 import { API_BASE_URL } from "../../constants/api";
 import { handleResponse } from "./shared";
+import { emitPageChange } from "./pageEvents";
 
 const API_ENDPOINT_URL = `${API_BASE_URL}pages`;
 
@@ -58,7 +59,9 @@ export const pagesService = {
       },
       body: JSON.stringify(data),
     });
-    return handleResponse<Page>(response);
+    const page = await handleResponse<Page>(response);
+    emitPageChange(page.id, "created");
+    return page;
   },
 
   /**
@@ -73,7 +76,9 @@ export const pagesService = {
       },
       body: JSON.stringify(data),
     });
-    return handleResponse<Page>(response);
+    const page = await handleResponse<Page>(response);
+    emitPageChange(page.id, "updated");
+    return page;
   },
 
   /**
@@ -84,6 +89,8 @@ export const pagesService = {
     const response = await fetch(`${API_ENDPOINT_URL}/${id}`, {
       method: "DELETE",
     });
-    return handleResponse<Page>(response);
+    const page = await handleResponse<Page>(response);
+    emitPageChange(page.id, "archived");
+    return page;
   },
 };

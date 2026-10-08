@@ -44,13 +44,23 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
     orderMapRef.current.set(blockId, order);
 
     const serialized = node.exportBlock() as SerializedLexicalNode;
+    const blockType = lexicalTypeToBlockType(serialized.type);
+    const rawChildPageId = (serialized as { childPageId?: unknown })
+      .childPageId;
     blocksService
       .upsert({
         id: blockId,
         pageId,
-        type: lexicalTypeToBlockType(serialized.type),
+        type: blockType,
         content: serialized as InputJsonValue,
         order,
+        // P1.4 contract: child_page links travel as a top-level field.
+        ...(blockType === "CHILD_PAGE"
+          ? {
+              childPageId:
+                typeof rawChildPageId === "string" ? rawChildPageId : null,
+            }
+          : {}),
       })
       .catch((err) => console.error("Failed to sync block", blockId, err));
   }

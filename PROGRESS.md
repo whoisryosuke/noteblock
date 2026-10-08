@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P2.4 done)_
+**Last updated:** _2026-10-08 by agent (P2.6 done)_
 **Current phase:** Phase 2 — Block nodes
-**Current task:** P2.5 (next)
+**Current task:** P2.7 (next)
 
 ---
 
@@ -70,7 +70,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 - [x] **P2.3** `QuoteNode`
 - [x] **P2.4** `CalloutNode`
 - [x] **P2.5** `CodeNode`
-- [ ] **P2.6** `ChildPageNode`
+- [x] **P2.6** `ChildPageNode`
 - [ ] **P2.7** Registration, hydration & sync for all types
 
 ### Phase 3 — Sidebar & page hierarchy UI
@@ -176,6 +176,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P2.3 | `CustomQuoteNode` (single class, `withKlass` SET) + `QUOTE` transformer | One class covers all cases so the withKlass contract holds — stock QuoteNode transforms/listeners inherit properly. Styling: left-border + padding + gray.11 via Panda tokens. No new deps (reuses P2.2's markdown package). |
 | 2026-10-08 | P2.4 | `CustomCalloutNode extends ElementNode` (no stock base, no replace config) + variant toggle button + `CalloutTogglePlugin` | Styling via direct Panda classes (stock `createDOM` isn't inherited, unlike headings). Toggle cycles variants preserving emoji; emoji editing UI deferred to P2.4→P4.2 (block menu reuses P3.2's picker) — data path (field, setters, persistence) lands now. Transformer accepts `note` alias → info; export mirrors it. Module-level `dependencies` must sit below the class (TDZ). |
 | 2026-10-08 | P2.5 | `CustomCodeNode extends CodeNode` (code-core) + `CodeHighlightPlugin` (`registerCodeHighlighting` = highlight + Tab handlers); visual language selector deferred to P4.2 | 0.49 split code into core/prism; `@lexical/code` re-export verified working in browser AND node (no dep churn). Highlight theme via Panda semantic tokens. Selector UI needs reconciler-safe placement — same call as callout emoji: language model + fence capture + theme ship now; picker joins P4.2's per-block controls. Tab/Enter are stock behaviors wired by registration (manual script). |
+| 2026-10-08 | P2.6 | `CustomChildPageNode extends DecoratorNode` (atomic, `isInline false`, `isIsolated true`) + `ChildPageBlock` component + page-change bus | Decorators mount automatically via `RichTextPlugin` — zero wiring. Live updates via interim `CustomEvent`-free typed bus in `services/api` (P3.1 replaces with Query subscriptions); emit on create/update/delete. `SyncPlugin` sends top-level `childPageId` (P1.4 contract). `convertBlock` now rejects non-element targets (docs already claimed it). Node file is `.tsx` (JSX `decorate`). |
 
 ---
 
@@ -206,6 +207,7 @@ _Add as features land. Used for P6.3 and P7.\*._
 - [ ] _Type `# ` → H1 and `## ` → H2 in the editor → styled distinctly → reload persists → convert paragraph→heading→undo keeps content_
 - [ ] _Type `> [!warning] ` → warning callout with tinted background → click its icon → variant cycles (light + dark); reload persists_
 - [ ] _Type ` ```ts ` + Enter → TypeScript code block with highlighting → Tab indents, Enter adds a line → reload persists (light + dark)_
+- [ ] _Create a child page (API/sidebar) → parent shows icon+title card → click navigates → rename in sidebar updates the card live → delete the card block archives the child_
 - [ ] _Change page icon → updates sidebar, header, child-page block_
 - [ ] _Convert paragraph → each block type → undo → content intact_
 - [ ] _Search by title and by body text → navigate to result_
@@ -253,6 +255,23 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P2.6
+
+**Goal:** Child-page decorator block with live title/icon, navigation, sync wiring.
+**Outcome:** done (component rendering + drag/nav/live behavior left as manual scripts).
+**Changes:**
+
+- `frontend/.../nodes/ChildPageNode.tsx` (new) — decorator (atomic, isolated, block-level), `childPageId` JSON, key-preserving clone, `decorate()` → `ChildPageBlock`, `$create/$is` helpers.
+- `frontend/.../ChildPageBlock.tsx` (new) — icon + title `Link`, fetch-on-mount + bus re-fetch, loading fallback, Panda tokens.
+- `frontend/.../services/api/pageEvents.ts` (new) — typed listener bus; emit on create/update/delete.
+- `nodes/block.ts` — `convertBlock` rejects non-element targets (matches docs).
+- `SyncPlugin` — sends top-level `childPageId` for `CHILD_PAGE` (P1.4 contract fulfilled).
+- Wiring: node registered, serialization map + hydration allowlist extended (child type was missing from both).
+- `nodes/ChildPageNode.spec.ts` (new, 5 tests) — atomicity flags, round-trip, corrupt import, maps, conversion refusal.
+  **Verification:** frontend 45/45; `pnpm typecheck/lint/test/build` green. No new deps or manifest changes — dev images mount `src` live, so no rebuild needed.
+  **Decisions:** P2.6 row (decorator auto-mount, bus interim, contract wiring).
+  **Follow-ups:** P2.7 registration/hydration/sync for all types + full conversion matrix; manual decorator checks (nav, drag, live rename).
 
 ### 2026-10-08 — agent — P2.5
 
@@ -430,6 +449,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P2.6 `ChildPageNode`** — decorator (non-editable, atomic) block with `childPageId` JSON, icon + title link, live updates via query cache, drag-reorder compat. Check `DecoratorNode` API in installed Lexical; co-located spec.
-- Gotchas: decorator rendering needs the React wrapper (verify how `@lexical/react` mounts decorators); `SyncPlugin` must send top-level `childPageId` for these nodes (P1.4 contract); hydration allowlist already includes `custom-child-page`; deleting follows §3.1 (server handles).
-- Working tree has uncommitted P2.5 work — commit `feat(editor): code node with highlighting (P2.5)` (never push).
+- Start with **P2.7 Registration, hydration & sync for all types** — every node registered (verify Editor list), hydration/serialization covers every `BlockType`, drag + fractional ordering for all types, full conversion matrix test across real node pairs, old-paragraph-JSON migration check.
+- Gotchas: hydration allowlist should become registry-derived (replace `KNOWN_LEXICAL_TYPES`); `convertBlock` matrix in `block.spec.ts` currently uses fixtures — extend with real pairs; verify a page with one of each type survives reload + reorder (manual); dev stack running.
+- Working tree has uncommitted P2.6 work — commit `feat(editor): child-page decorator block (P2.6)` (never push).

@@ -11,6 +11,7 @@ const LEXICAL_TO_BLOCK_TYPE: Record<string, BlockType> = {
   "custom-quote": "QUOTE",
   "custom-callout": "CALLOUT",
   "custom-code": "CODE",
+  "custom-child-page": "CHILD_PAGE",
 };
 
 const BLOCK_TYPE_TO_LEXICAL: Record<BlockType, string> = {
