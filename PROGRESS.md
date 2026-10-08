@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P3.3 done)_
+**Last updated:** _2026-10-08 by agent (P3.4 done)_
 **Current phase:** Phase 3 — Sidebar & page hierarchy UI
-**Current task:** P3.4 (next)
+**Current task:** P3.5 (next)
 
 ---
 
@@ -78,7 +78,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 - [x] **P3.1** Page tree data layer
 - [x] **P3.2** `PageIcon` & `EmojiPicker`
 - [x] **P3.3** Sidebar tree
-- [ ] **P3.4** Page header
+- [x] **P3.4** Page header
 - [ ] **P3.5** Page actions & archive UX
 
 ### Phase 4 — Block menu
@@ -181,6 +181,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P3.1 | TanStack Query v5 (`@tanstack/react-query`, React 19 compatible) + `hooks/usePages.ts` + `lib/queryClient.ts`; page bus retired | Hooks: tree/children(lazy)/detail + create/rename/icon/archive/restore mutations with snapshot-rollback optimistic updates; cache keyed by shape (`detail` vs arrays). `ChildPageBlock` now reads `usePageDetail` — sidebar mutations update embedded cards via the shared cache, replacing the interim bus (deleted). Service layer moved to shared DTOs + new endpoints. Tests need jsdom + Testing Library (added as devDeps per P0.3 provision). |
 | 2026-10-08 | P3.2 | `PageIcon` + `EmojiPicker` (Base UI Popover + `emoji-picker-react`, lazy) in `components/page/` | Chose emoji-picker-react (single dep, native style, search/categories/recents/tones built in, Theme enum). Stock plugin component would drag `@lexical/extension` — direct `registerMarkdownShortcuts`-style usage avoided; here direct `Popover` parts used (verified `render`-less button API from installed d.ts). epr default-exports the picker (lazy() directly). Placed in frontend, not design-system: design pkg has no test/lint/typecheck wiring for stateful third-party components. "Reflected everywhere" partially transfers to P3.3/P3.4 (no sidebar/header yet); `ChildPageBlock` wired to `PageIcon` now. |
 | 2026-10-08 | P3.3 | Sidebar rebuilt as a tree on P3.1 hooks (`SidebarPages` + `PageTreeRow`) | Notion behavior: icon↔chevron swap on row hover/focus-within/expanded via Panda nested selectors (no per-row state); toggle is a real button (keyboard/touch); childless rows render plain icons; `+` button hover/focus-visible + always-on for `(hover: none)` touch. Keyboard: arrows expand/collapse/navigate, Enter opens natively on links; Up/Down move between rows. Expanded set in versioned localStorage; create auto-expands + navigates. Router mocked in specs — real navigation covered by P7.1 flows. |
+| 2026-10-08 | P3.4 | `PageHeader` (breadcrumbs + icon button + debounced title) replaces the placeholder heading | Title input syncs from cache when unfocused, saves via `useRenamePage` (500ms lodash.debounce, already a dep), reverts empties locally. Icon button drives `EmojiPicker` → `usePageIcon` (set/clear). Breadcrumb links to ancestors. All writes flow through the shared cache → sidebar/header/cards update together. Fixed the `INEFFECTIVE_DYNAMIC_IMPORT` on epr (type-only static imports; real 333 kB lazy chunk). |
 
 ---
 
@@ -260,6 +261,18 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P3.4
+
+**Goal:** Page header with breadcrumbs, icon editing, debounced title.
+**Outcome:** done.
+**Changes:**
+
+- `screens/Page/PageHeader.tsx` (new) + spec (4 tests, mocked hooks/router) — breadcrumbs, `EmojiPicker`-driven icon set/clear, debounced rename (empty reverts); `PageScreen` uses it instead of the placeholder.
+- `EmojiPicker.tsx` — type-only epr imports so the lazy split is real (333 kB chunk, verified in build output).
+  **Verification:** frontend 94/94 (incl. 4 new); `pnpm typecheck/lint/test/build` + e2e 10/10 green.
+  **Decisions:** P3.4 row (debounce source, empty-revert, lazy fix).
+  **Follow-ups:** P3.5 actions/archive UX (row/overflow menu, confirm, archived-open fallback, restore toast).
 
 ### 2026-10-08 — agent — P3.3
 
@@ -511,6 +524,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P3.4 Page header** — editable title + icon button above the editor, breadcrumbs for nested pages, debounced title save; edits update the sidebar instantly via the shared query cache.
-- Gotchas: reuse `usePageDetail` + rename/icon mutations; `EmojiPicker` trigger = icon button; breadcrumbs link to ancestors; dev stack running.
-- Working tree has uncommitted P3.3 work — commit `feat(sidebar): page tree with lazy children (P3.3)` (never push).
+- Start with **P3.5 Page actions & archive UX** — row/overflow menu (rename, change icon, delete with confirm when children exist), archived-open fallback navigation, restore via toast "Undo".
+- Gotchas: reuse archive/restore hooks; Base UI Menu or Dropdown for the overflow (check installed parts); confirm dialog for pages with children; dev stack running.
+- Working tree has uncommitted P3.4 work — commit `feat(pages): page header with breadcrumbs and icon (P3.4)` (never push).

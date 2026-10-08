@@ -1,4 +1,4 @@
-import Heading from "../../components/ui/Typography/Heading";
+import PageHeader from "./PageHeader";
 import PageContent from "./PageContent";
 
 type Props = {
@@ -8,7 +8,7 @@ type Props = {
 const PageScreen = ({ id }: Props) => {
   return (
     <div style={{ gridColumn: "span 6" }}>
-      <Heading>Page: {id}</Heading>
+      <PageHeader id={id} />
 
       <PageContent id={id} />
     </div>

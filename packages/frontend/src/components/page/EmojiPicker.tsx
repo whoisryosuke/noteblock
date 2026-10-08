@@ -1,9 +1,9 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { Popover } from "@base-ui/react/popover";
-import {
+import type {
+  EmojiClickData,
   EmojiStyle,
   Theme,
-  type EmojiClickData,
 } from "emoji-picker-react";
 import { css } from "../../../styled-system/css";
 
@@ -38,8 +38,9 @@ const loadingStyle = css({
   textAlign: "center",
 });
 
-// Lazy: the picker (emoji data + styles) only loads on first open (§7 risks).
-// The library's default export is the picker component itself.
+// Lazy: the picker (emoji data + styles) only loads on first open (§7
+// risks). Only TYPES are imported statically — any value import would
+// pull the library into the main chunk and defeat the split.
 const LazyPicker = lazy(() => import("emoji-picker-react"));
 
 type Props = {
@@ -86,13 +87,13 @@ export default function EmojiPicker({
             >
               <LazyPicker
                 onEmojiClick={handleSelect}
-                emojiStyle={EmojiStyle.NATIVE}
+                emojiStyle={"native" as EmojiStyle}
                 theme={
-                  theme === "dark"
-                    ? Theme.DARK
+                  (theme === "dark"
+                    ? "dark"
                     : theme === "light"
-                      ? Theme.LIGHT
-                      : Theme.AUTO
+                      ? "light"
+                      : "auto") as Theme
                 }
                 autoFocusSearch
               />
