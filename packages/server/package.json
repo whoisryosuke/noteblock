@@ -33,9 +33,11 @@
     "@nestjs/platform-express": "^11.0.1",
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.1",
+    "fractional-indexing": "^4.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "shared": "workspace:*"
+    "shared": "workspace:*",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -73,8 +75,9 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
+      "^.+\\.[tj]s$": "<rootDir>/../test/ts-transformer.js"
     },
+    "transformIgnorePatterns": [],
     "moduleNameMapper": {
       "^src/(.*)$": "<rootDir>/$1"
     },

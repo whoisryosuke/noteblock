@@ -8,6 +8,27 @@ type Props = {
   orderMapRef: React.RefObject<Map<string, string>>;
 };
 
+/**
+ * Lexical node types this editor build knows how to hydrate. Blocks with
+ * other types (e.g. `custom-child-page` before P2.6 lands) are skipped, not
+ * crashed on. P2.7 replaces this allowlist with the shared block registry.
+ * IMPORTANT: the order map is primed only with loaded blocks — otherwise
+ * SyncPlugin would mistake skipped blocks for deletions and remove them.
+ */
+const KNOWN_LEXICAL_TYPES = new Set(["custom-paragraph"]);
+
+type BlockContent = {
+  type?: unknown;
+};
+
+function isKnownBlock(content: unknown): content is SerializedLexicalNode {
+  return (
+    typeof content === "object" &&
+    content !== null &&
+    KNOWN_LEXICAL_TYPES.has((content as BlockContent).type as string)
+  );
+}
+
 export default function HydratePlugin({ pageId, orderMapRef }: Props) {
   const [editor] = useLexicalComposerContext();
   const hydratedRef = useRef(false);
@@ -23,22 +44,22 @@ export default function HydratePlugin({ pageId, orderMapRef }: Props) {
         const blocks = await blocksService.findByPage(pageId);
         if (cancelled) return;
 
+        // Drop blocks with unknown node types (see allowlist above) and
+        // work only with the loaded set from here on.
+        const knownBlocks = [...blocks]
+          .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0))
+          .filter((block) => isKnownBlock(block.content));
+
         // Prime the order map so subsequent syncs can compute fractional ranks
-        blocks
-          .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0))
-          .forEach((block) => {
-            orderMapRef.current.set(block.id, block.order);
-          });
+        knownBlocks.forEach((block) => {
+          orderMapRef.current.set(block.id, block.order);
+        });
 
-        console.log("got blocks!", blocks);
+        console.log("got blocks!", knownBlocks);
 
-        const serializedNodes = [...blocks]
-          .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0))
-          .map((block) => JSON.stringify(block.content))
-          .filter(
-            (content): content is NonNullable<typeof content> =>
-              content != null,
-          ) as unknown as SerializedLexicalNode[];
+        const serializedNodes = knownBlocks.map((block) =>
+          JSON.stringify(block.content),
+        ) as unknown as SerializedLexicalNode[];
 
         if (serializedNodes.length === 0) return;
 

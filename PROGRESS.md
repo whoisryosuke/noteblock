@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P1.2 done)_
+**Last updated:** _2026-10-08 by agent (P1.3 done)_
 **Current phase:** Phase 1 — Data model & page hierarchy
-**Current task:** P1.3 (next)
+**Current task:** P1.4 (next)
 
 ---
 
@@ -60,7 +60,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 - [x] **P1.1** Schema: hierarchy, icon, archive
 - [x] **P1.2** Shared types & block registry
-- [ ] **P1.3** Pages API
+- [x] **P1.3** Pages API
 - [ ] **P1.4** Block persistence handles `child_page` and archiving
 
 ### Phase 2 — Block nodes
@@ -160,6 +160,11 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P1.2 | `"type": "module"` added to `shared/package.json` (+ `.js` suffixes on `types.ts`/`example.spec.ts` imports) | Without it Node reparses `.ts` with a MODULE_TYPELESS warning (nondeterministic); with it, loading is deterministic and warning-free (verified). Side effect: nodenext tsc (TS2835) now requires explicit extensions on ALL relative imports — fixed the two pre-existing extensionless ones. Rebuilt dev images (manifests are baked, only `src` is mounted). |
 | 2026-10-08 | P1.2 | `shared` gains `tsconfig.json` (strict, `erasableSyntaxOnly`, `types: []`) + `typecheck` script + TS ~6.0.2 devDep; DTOs are types-only, runtime validation deferred to P1.3 | `satisfies` maps and specs need a real typecheck (vitest only transpiles). `erasableSyntaxOnly` guards the Node type-stripping constraint (no enums/namespaces). No validation lib added — P1.3 decides (likely zod) when the 4xx requirement lands. No `verbatimModuleSyntax` (shared has no `"type"`… now module; dropped earlier to avoid CJS/ESM friction — erasable check suffices). |
 | 2026-10-08 | P1.2 | `extractPlainText`: `link`/`autolink` inline, all other elements block separators | First version split linked text onto its own lines (caught by test). Lexical's only inline container elements are link/autolink (text-like nodes carry `text`); unknown elements default to block separators (safer for search: never glues unrelated blocks). |
+| 2026-10-08 | P1.3 | zod `^4.6.5` in `shared` (schemas) AND `server` (parse helper); `fractional-indexing` on server | PLAN put DTO schemas in shared but no validator existed anywhere. zod has zero deps; schemas live in `shared/pages.ts` (inferred DTO types replace hand-written ones) for future frontend form reuse. Server lists zod directly so `import type { ZodType }` resolves (pnpm isolation). `fractional-indexing` (same `^4.0.0` as frontend) lets the server mint page/block keys with the same algorithm. Rebuilt dev images after dep changes (manifests are baked). |
+| 2026-10-08 | P1.3 | `Page.position` stays nullable (revised; no second migration) | Minting dummy keys for nested pages just to satisfy NOT NULL would create misleading data. Null = nested/unordered-by-position (§3.1); roots always get server-minted keys. Schema comment updated. |
+| 2026-10-08 | P1.3 | Restore is subtree-symmetric; DELETE/restore idempotent; GET detail returns archived pages | Undo-of-archive must restore the same subtree. Idempotency keeps sidebar "Undo" toast trivial (P3.5). Detail includes archived (UI decides fallback) with full ancestor breadcrumb. |
+| 2026-10-08 | P1.3 | Custom `test/ts-transformer.js` (tsc transpile, decorator metadata on) for BOTH jest configs; e2e specs live in `src/**/*.e2e-spec.ts`; `test:e2e` = testRegex override; `jest-e2e.json` rewritten minimal | Root cause (proven by experiments): ts-jest's project-scoped transform silently skips workspace `shared/*.ts` (all green unit runs rode on a stale transform cache I deleted). Scope-free transpile cannot refuse; type safety stays in `pnpm typecheck`. Also handles pure-ESM `fractional-indexing`. `*.e2e-spec.ts` never matches unit `.*\.spec\.ts$`, so `pnpm test` stays DB-free. Old `test/app.e2e-spec.ts` moved to `src/` (greeting fixed) — `test/` now holds only config + transformer. |
+| 2026-10-08 | P1.3 | HydratePlugin: skip unknown block types + prime order map from loaded blocks only | Until P2.6 registers `ChildPageNode`, a `child_page` block would crash `parseEditorState` for the whole parent page — and worse, sync would see the skipped block as "deleted" and hard-remove it. Temporary allowlist, replaced by the registry in P2.7. |
 
 ---
 
@@ -235,6 +240,23 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
 
+### 2026-10-08 — agent — P1.3
+
+**Goal:** Pages API (tree/children/detail/create/update/archive/restore) + validation + integration tests.
+**Outcome:** done.
+**Changes:**
+
+- `shared/pages.ts` — zod `CreatePageSchema`/`UpdatePageSchema` (strict, inferred DTOs), `toPageSummary`/`toPageIcon`, `resolvePageIcon` pair semantics; `pages.spec.ts` gains 4 resolve tests.
+- `server/page/page.service.ts` — rewritten: tree/children (block-order-derived)/detail+breadcrumb/create (transactional child+block, server-minted keys)/update/archive-subtree/restore-subtree; old raw-Prisma CRUD removed.
+- `server/page/page.controller.ts` — new routes (`tree` before `:id`), bodies validated, DELETE→archive, `POST :id/restore` (explicit 200).
+- `server/page/validation.ts` — `parseOrThrow` (400 with per-field issues).
+- `server/src/**/*.e2e-spec.ts` + `test/ts-transformer.js` + `test/jest-e2e.json` — e2e harness (notesdb_test, truncate, $disconnect) with 6 passing tests incl. P0.2 route-order proof; unit `$transaction` test.
+- `frontend` — HydratePlugin unknown-type skip + prime-from-loaded; `findOne` typed to `{page, breadcrumb}`.
+- Deps: zod (shared+server), `fractional-indexing` (server); dev images rebuilt.
+  **Verification:** e2e 6/6 (create-root/child+block, rename/icon/breadcrumb, 9×400+5×404 cases, archive/restore subtree incl. idempotency); `pnpm typecheck/lint/test/build` all pass (unit 9, shared 16, frontend 1); live stack re-verified after rebuild.
+  **Decisions:** P1.3 rows (zod placement, nullable position, restore semantics, transpile transformer, Hydrate coexistence).
+  **Follow-ups:** P1.4 (child_page/archive lifecycle in block sync + `searchableText` writes + registry validation).
+
 ### 2026-10-08 — agent — P1.2
 
 **Goal:** Shared registry, page DTOs, `extractPlainText` + tests, importable from both sides.
@@ -307,6 +329,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P1.3 Pages API** — `GET tree/children/:id`, `POST` (+transactional `child_page` block), `PATCH`, `DELETE` (archive subtree), `POST restore`; invalid input → 4xx; integration tests. Decide validator (likely zod — check what's installed first) and server `position` keygen (needs `fractional-indexing` on server — justify the dep); `position` becomes required. Imports from `shared/blocks|pages|text` deep paths (proven pattern).
-- Gotchas: dev images are fresh (rebuilt for P1.2 manifest); rebuild again after any dep/manifest change. Dev stack running (7100/3000/1338).
-- Working tree has uncommitted P1.2 work — commit `feat(shared): block registry, page DTOs, extractPlainText (P1.2)` (never push).
+- Start with **P1.4 Block persistence handles `child_page` and archiving** — block sync writes `searchableText` on every upsert, rejects unknown types via the registry, archives on `child_page` removal, unarchives on re-add. Likely touches `block.service.ts` (upsert path) + `SyncPlugin`. Integration tests for remove→archived, re-add→restored, text population per type.
+- Gotchas: dev images are fresh; e2e DB is `notesdb_test` (truncate in specs); unit+e2e both use the transpile transformer (types via `pnpm typecheck`); server runtime imports shared via deep paths.
+- Working tree has uncommitted P1.3 work — commit `feat(pages): tree/children/detail/create/archive/restore API with validation (P1.3)` (never push).

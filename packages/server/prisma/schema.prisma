@@ -49,9 +49,9 @@ model Page {
   archivedAt DateTime?
 
   /// Fractional-index key for top-level ordering (same technique as
-  /// `Block.order`). Nullable as a P1.1→P1.3 interim: the migration backfills
-  /// existing rows, but page creation does not mint keys yet — P1.3 makes
-  /// this required and server-generated.
+  /// `Block.order`). Nullable by design: only top-level pages carry a key
+  /// (minted server-side on creation); nested pages use `null` because
+  /// their order derives from the `child_page` block (§3.1).
   position String?
 
   @@index([parentId])

@@ -7,44 +7,56 @@ import {
   Param,
   Delete,
   Query,
+  HttpCode,
 } from '@nestjs/common';
 import { PagesService } from './page.service';
-import type { Prisma } from 'shared';
 
 @Controller('pages') // This sets the base route to /pages
 export class PageController {
   constructor(private readonly pagesService: PagesService) {}
 
+  // NOTE: 'tree' must stay before ':id' or Express matches it as an id
+  // (same lesson as BlockController 'page/:pageId' before ':id').
+  @Get('tree')
+  async getTree() {
+    return this.pagesService.getTree();
+  }
+
   @Get()
   async findAll(@Query() query: any) {
-    // Passes query parameters (skip, take, etc.) directly to the service
+    // Legacy list used by the current sidebar; prefer GET /pages/tree.
     return this.pagesService.pages(query);
   }
 
+  @Get(':id/children')
+  async getChildren(@Param('id') id: string) {
+    return this.pagesService.getChildren(id);
+  }
+
   @Get(':id')
-  async findOne(@Param('id') id: string) {
-    // Wraps the ID into the format Prisma expects for unique lookups
-    return this.pagesService.page({ id });
+  async getDetail(@Param('id') id: string) {
+    return this.pagesService.getDetail(id);
   }
 
   @Post()
-  async create(@Body() createPageDto: Prisma.PageCreateInput) {
-    return this.pagesService.createPage(createPageDto);
+  async create(@Body() body: unknown) {
+    return this.pagesService.createPageDto(body);
   }
 
   @Patch(':id')
-  async update(
-    @Param('id') id: string,
-    @Body() updatePageDto: Prisma.PageUpdateInput,
-  ) {
-    return this.pagesService.updatePage({
-      where: { id },
-      data: updatePageDto,
-    });
+  async update(@Param('id') id: string, @Body() body: unknown) {
+    return this.pagesService.updatePageDto(id, body);
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string) {
-    return this.pagesService.deletePage({ id });
+  async archive(@Param('id') id: string) {
+    // Soft delete: archives the page and its descendants (P1.3).
+    return this.pagesService.archivePage(id);
+  }
+
+  @Post(':id/restore')
+  @HttpCode(200)
+  async restore(@Param('id') id: string) {
+    return this.pagesService.restorePage(id);
   }
 }

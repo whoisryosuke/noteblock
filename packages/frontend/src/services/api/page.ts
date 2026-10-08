@@ -1,4 +1,5 @@
 import type { Page, Prisma } from "shared/types";
+import type { PageSummary } from "shared/pages";
 import { API_BASE_URL } from "../../constants/api";
 import { handleResponse } from "./shared";
 
@@ -25,13 +26,20 @@ export const pagesService = {
 
   /**
    * GET /pages/:id
-   * Fetches a single page by its unique ID
+   * Fetches page metadata + breadcrumb ancestors.
+   * Returns 404 for unknown ids (archived pages are returned; the UI
+   * decides the fallback).
    */
-  async findOne(id: string): Promise<Page | null> {
+  async findOne(
+    id: string,
+  ): Promise<{ page: PageSummary; breadcrumb: PageSummary[] } | null> {
     try {
       const response = await fetch(`${API_ENDPOINT_URL}/${id}`);
       if (response.status === 404) return null;
-      return handleResponse<Page>(response);
+      return handleResponse<{
+        page: PageSummary;
+        breadcrumb: PageSummary[];
+      }>(response);
     } catch (error) {
       console.error(`Error fetching page ${id}:`, error);
       throw error;
