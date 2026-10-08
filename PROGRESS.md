@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P3.4 done)_
-**Current phase:** Phase 3 — Sidebar & page hierarchy UI
-**Current task:** P3.5 (next)
+**Last updated:** _2026-10-08 by agent (P3.5 done — Phase 3 complete)_
+**Current phase:** Phase 4 — Block menu
+**Current task:** P4.1 (next)
 
 ---
 
@@ -79,7 +79,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 - [x] **P3.2** `PageIcon` & `EmojiPicker`
 - [x] **P3.3** Sidebar tree
 - [x] **P3.4** Page header
-- [ ] **P3.5** Page actions & archive UX
+- [x] **P3.5** Page actions & archive UX
 
 ### Phase 4 — Block menu
 
@@ -182,6 +182,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P3.2 | `PageIcon` + `EmojiPicker` (Base UI Popover + `emoji-picker-react`, lazy) in `components/page/` | Chose emoji-picker-react (single dep, native style, search/categories/recents/tones built in, Theme enum). Stock plugin component would drag `@lexical/extension` — direct `registerMarkdownShortcuts`-style usage avoided; here direct `Popover` parts used (verified `render`-less button API from installed d.ts). epr default-exports the picker (lazy() directly). Placed in frontend, not design-system: design pkg has no test/lint/typecheck wiring for stateful third-party components. "Reflected everywhere" partially transfers to P3.3/P3.4 (no sidebar/header yet); `ChildPageBlock` wired to `PageIcon` now. |
 | 2026-10-08 | P3.3 | Sidebar rebuilt as a tree on P3.1 hooks (`SidebarPages` + `PageTreeRow`) | Notion behavior: icon↔chevron swap on row hover/focus-within/expanded via Panda nested selectors (no per-row state); toggle is a real button (keyboard/touch); childless rows render plain icons; `+` button hover/focus-visible + always-on for `(hover: none)` touch. Keyboard: arrows expand/collapse/navigate, Enter opens natively on links; Up/Down move between rows. Expanded set in versioned localStorage; create auto-expands + navigates. Router mocked in specs — real navigation covered by P7.1 flows. |
 | 2026-10-08 | P3.4 | `PageHeader` (breadcrumbs + icon button + debounced title) replaces the placeholder heading | Title input syncs from cache when unfocused, saves via `useRenamePage` (500ms lodash.debounce, already a dep), reverts empties locally. Icon button drives `EmojiPicker` → `usePageIcon` (set/clear). Breadcrumb links to ancestors. All writes flow through the shared cache → sidebar/header/cards update together. Fixed the `INEFFECTIVE_DYNAMIC_IMPORT` on epr (type-only static imports; real 333 kB lazy chunk). |
+| 2026-10-08 | P3.5 | Archive UX via shared `useArchiveFlow` + Base UI Toast/Menu/Dialog; row menu owns icon changes | `hooks/useArchiveFlow.ts` — archive → toast with Undo (restore) → redirect when the open page was archived (parent, else fallback root, else `/`). `components/ui/Toaster.tsx` — `ToasterHost` mounted once in `Layout` above router content; `useToastManager` lives on the `Toast` namespace (not the `toast` barrel — fixed). `PageRowMenu` — Base UI Menu with Rename / Change-icon (EmojiPicker embedded, set/clear) / Delete; sidebar confirms only when `hasChildren`, header confirms when children exist, both show archived banner with Restore in header. |
 
 ---
 
@@ -215,6 +216,7 @@ _Add as features land. Used for P6.3 and P7.\*._
 - [ ] _Create a child page (API/sidebar) → parent shows icon+title card → click navigates → rename in sidebar updates the card live → delete the card block archives the child_
 - [ ] _Page with one of each block type (paragraph, H1, H2, callout, quote, code, child page) → reload unchanged, no console errors → drag-reorder every block → persists_
 - [ ] _Change page icon → updates sidebar, header, child-page block_
+- [ ] _Archive a page with children via sidebar (confirm) → subtree archived → toast Undo restores → archiving the open page redirects to parent_
 - [ ] _Convert paragraph → each block type → undo → content intact_
 - [ ] _Search by title and by body text → navigate to result_
 - [ ] _Install PWA; open offline_
@@ -242,6 +244,21 @@ _Newest first. One entry per working session. Keep entries short and factual._
 ```
 
 ### Entries
+
+### 2026-10-08 — agent — P3.5
+
+**Goal:** Page actions & archive UX (row/overflow menu, confirm, redirect, toast Undo).
+**Outcome:** done.
+**Changes:**
+
+- `hooks/useArchiveFlow.ts` (new) + spec (2 tests) — shared archive flow: toast with Undo (restore) + redirect of the open page to parent/fallback/`/`; no redirect for background rows.
+- `components/ui/Toaster.tsx` (new) — `ToasterHost` (`Toast.Provider` + viewport) mounted in `layouts/Layout.tsx` so feedback survives navigation; Undo rides on toast `data`.
+- `components/Sidebar/modules/PageRowMenu.tsx` (new) — row overflow menu (Rename / Change-icon via embedded `EmojiPicker` / Delete); `SidebarPages` row adds inline rename input (Enter commits, Escape cancels) + `ConfirmArchiveDialog` for `hasChildren`, direct archive otherwise, auto `fallbackId` = first root.
+- `components/page/ConfirmArchiveDialog.tsx` (new) + spec (2 tests) — confirm copy warns about subtrees.
+- `screens/Page/PageHeader.tsx` — header `⋯` menu (Delete with same confirm rule) + archived banner with Restore.
+  **Verification:** frontend 104/104 (14 P3.5-area: 12 sidebar incl. icon-change, 6 header incl. delete/banner/restore, 2 flow, 2 dialog); `pnpm typecheck` pass; `pnpm lint` 0 errors (pre-existing warnings only); `pnpm test` shared 16/16 + server 9/9; `pnpm build` pass; `pnpm --filter server test:e2e` 10/10 pass.
+  **Decisions:** P3.5 row (shared flow, Toast-namespace import, menu-owned icons, confirm rule).
+  **Follow-ups:** Phase 4 block menu (P4.1 handle + trigger).
 
 ### 2026-10-08 — agent — P0.2
 
@@ -524,6 +541,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P3.5 Page actions & archive UX** — row/overflow menu (rename, change icon, delete with confirm when children exist), archived-open fallback navigation, restore via toast "Undo".
-- Gotchas: reuse archive/restore hooks; Base UI Menu or Dropdown for the overflow (check installed parts); confirm dialog for pages with children; dev stack running.
-- Working tree has uncommitted P3.4 work — commit `feat(pages): page header with breadcrumbs and icon (P3.4)` (never push).
+- Start with **P4.1 Block handle & menu trigger** — extend the drag plugin handle area: `+` (insert below) + `⋮⋮` (click opens menu, drag starts drag); anchored to hovered/focused block, all block types. Consumes the shared `BLOCK_TYPES` registry (no hardcoded type lists).
+- Gotchas: click-vs-drag disambiguation; handle tracks block height changes; hover-only UI needs keyboard/focus + touch equivalents (§3.7, P6.3 prep); dev stack running (postgres host 7100, server :3000, app :1338).
+- Working tree has uncommitted P3.5 work — commit `feat(pages): page actions and archive UX (P3.5)` (never push).

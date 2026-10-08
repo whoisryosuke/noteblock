@@ -3,12 +3,16 @@ import { BiChevronDown, BiChevronRight, BiPlus } from "react-icons/bi";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import Heading from "../../ui/Typography/Heading";
 import PageIcon from "../../page/PageIcon";
+import ConfirmArchiveDialog from "../../page/ConfirmArchiveDialog";
 import type { PageTreeNode } from "shared/pages";
 import {
   useCreatePage,
   usePageChildren,
   usePageTree,
+  useRenamePage,
 } from "../../../hooks/usePages";
+import { useArchiveFlow } from "../../../hooks/useArchiveFlow";
+import PageRowMenu from "./PageRowMenu";
 import { css } from "../../../../styled-system/css";
 
 const STORAGE_KEY = "noteblock:sidebar-expanded:v1";
@@ -143,15 +147,30 @@ type RowProps = {
   node: PageTreeNode;
   depth: number;
   activeId: string | undefined;
+  fallbackId: string | undefined;
   expanded: Set<string>;
   onToggle: (id: string) => void;
   onCreateChild: (parentId: string) => void;
 };
 
+const renameInputStyle = css({
+  flex: 1,
+  minWidth: 0,
+  fontSize: 2,
+  color: "gray.12",
+  backgroundColor: "gray.3",
+  borderRadius: 2,
+  px: 1,
+  py: 1,
+  border: "none",
+  outline: "none",
+});
+
 function PageTreeRow({
   node,
   depth,
   activeId,
+  fallbackId,
   expanded,
   onToggle,
   onCreateChild,
@@ -161,6 +180,33 @@ function PageTreeRow({
   const { data: children } = usePageChildren(node.id, {
     enabled: isExpanded,
   });
+  const renamePage = useRenamePage();
+  const { archive } = useArchiveFlow();
+  const [renaming, setRenaming] = useState(false);
+  const [draft, setDraft] = useState(node.title);
+  const [confirming, setConfirming] = useState(false);
+
+  const commitRename = () => {
+    const title = draft.trim();
+    if (title.length > 0 && title !== node.title) {
+      renamePage.mutate({ id: node.id, title });
+    }
+    setRenaming(false);
+  };
+
+  const requestDelete = () => {
+    if (node.hasChildren) {
+      setConfirming(true);
+    } else {
+      archive({
+        id: node.id,
+        title: node.title,
+        parentId: node.parentId,
+        activeId,
+        fallbackId,
+      });
+    }
+  };
 
   return (
     <div
@@ -189,13 +235,31 @@ function PageTreeRow({
         <span className={`row-icon ${iconAreaStyle}`} aria-hidden="true">
           <PageIcon icon={node.icon} />
         </span>
-        <Link
-          to="/page/$pageId"
-          params={{ pageId: node.id }}
-          className={titleStyle}
-        >
-          {node.title || "Untitled"}
-        </Link>
+        {renaming ? (
+          <input
+            autoFocus
+            className={renameInputStyle}
+            aria-label={`Rename ${node.title || "Untitled"}`}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={commitRename}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") commitRename();
+              if (event.key === "Escape") {
+                setDraft(node.title);
+                setRenaming(false);
+              }
+            }}
+          />
+        ) : (
+          <Link
+            to="/page/$pageId"
+            params={{ pageId: node.id }}
+            className={titleStyle}
+          >
+            {node.title || "Untitled"}
+          </Link>
+        )}
         <button
           type="button"
           className={`row-add ${addStyle}`}
@@ -204,6 +268,15 @@ function PageTreeRow({
         >
           <BiPlus />
         </button>
+        <PageRowMenu
+          node={node}
+          className="row-add"
+          onRename={() => {
+            setDraft(node.title);
+            setRenaming(true);
+          }}
+          onDelete={requestDelete}
+        />
       </div>
       {isExpanded && node.hasChildren
         ? (children ?? []).map((child) => (
@@ -212,12 +285,28 @@ function PageTreeRow({
               node={child}
               depth={depth + 1}
               activeId={activeId}
+              fallbackId={fallbackId}
               expanded={expanded}
               onToggle={onToggle}
               onCreateChild={onCreateChild}
             />
           ))
         : null}
+      <ConfirmArchiveDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={node.title}
+        hasChildren={node.hasChildren}
+        onConfirm={() =>
+          archive({
+            id: node.id,
+            title: node.title,
+            parentId: node.parentId,
+            activeId,
+            fallbackId,
+          })
+        }
+      />
     </div>
   );
 }
@@ -348,6 +437,8 @@ const SidebarPages = () => {
     );
   };
 
+  const fallbackId = roots?.[0]?.id;
+
   return (
     <div>
       <div className={headerStyle}>
@@ -371,6 +462,7 @@ const SidebarPages = () => {
             node={node}
             depth={0}
             activeId={activeId}
+            fallbackId={fallbackId}
             expanded={expanded}
             onToggle={toggle}
             onCreateChild={createChild}

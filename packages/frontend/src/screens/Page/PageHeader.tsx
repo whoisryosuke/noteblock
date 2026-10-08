@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import debounce from "lodash.debounce";
-import { BiChevronRight } from "react-icons/bi";
+import { BiChevronRight, BiDotsHorizontalRounded } from "react-icons/bi";
 import { Link } from "@tanstack/react-router";
+import { Menu } from "@base-ui/react/menu";
 import PageIcon from "../../components/page/PageIcon";
 import EmojiPicker from "../../components/page/EmojiPicker";
+import ConfirmArchiveDialog from "../../components/page/ConfirmArchiveDialog";
 import {
+  usePageChildren,
   usePageDetail,
   usePageIcon,
   useRenamePage,
+  useRestorePage,
 } from "../../hooks/usePages";
+import { useArchiveFlow } from "../../hooks/useArchiveFlow";
 import { css } from "../../../styled-system/css";
 
 const SAVE_DEBOUNCE_MS = 500;
@@ -87,6 +92,67 @@ const statusStyle = css({
   fontSize: 2,
 });
 
+const archivedStyle = css({
+  display: "flex",
+  alignItems: "center",
+  gap: 2,
+  backgroundColor: "amber.3",
+  borderWidth: "1px",
+  borderStyle: "solid",
+  borderColor: "amber.7",
+  color: "amber.11",
+  borderRadius: 3,
+  px: 3,
+  py: 2,
+  mb: 2,
+  fontSize: 2,
+});
+
+const restoreStyle = css({
+  fontWeight: "semibold",
+  textDecoration: "underline",
+  cursor: "pointer",
+});
+
+const menuButtonStyle = css({
+  flexShrink: 0,
+  width: 8,
+  height: 8,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  color: "gray.11",
+  borderRadius: 2,
+  cursor: "pointer",
+  _hover: { backgroundColor: "gray.3", color: "gray.12" },
+});
+
+const menuPopupStyle = css({
+  backgroundColor: "gray.1",
+  borderWidth: "1px",
+  borderStyle: "solid",
+  borderColor: "gray.7",
+  borderRadius: 3,
+  boxShadow: "lg",
+  p: 1,
+  minWidth: "10rem",
+  zIndex: 50,
+  display: "flex",
+  flexDirection: "column",
+  gap: "1px",
+});
+
+const menuItemStyle = css({
+  borderRadius: 2,
+  px: 2,
+  py: 1,
+  fontSize: 2,
+  color: "red.11",
+  cursor: "pointer",
+  outline: "none",
+  "&[data-highlighted]": { backgroundColor: "red.3" },
+});
+
 type Props = {
   id: string;
 };
@@ -100,7 +166,11 @@ export default function PageHeader({ id }: Props) {
   const { data, isPending, isError } = usePageDetail(id);
   const renamePage = useRenamePage();
   const setPageIcon = usePageIcon();
+  const restorePage = useRestorePage();
+  const { data: children } = usePageChildren(id);
+  const { archive } = useArchiveFlow();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -142,9 +212,35 @@ export default function PageHeader({ id }: Props) {
   }
 
   const { page, breadcrumb } = data;
+  const hasChildren = (children ?? []).length > 0;
+
+  const requestDelete = () => {
+    if (hasChildren) {
+      setConfirming(true);
+    } else {
+      archive({
+        id: page.id,
+        title: page.title,
+        parentId: page.parentId,
+        activeId: id,
+      });
+    }
+  };
 
   return (
     <div className={headerStyle}>
+      {page.archivedAt && (
+        <div className={archivedStyle} role="status">
+          <span>This page is archived.</span>
+          <button
+            type="button"
+            className={restoreStyle}
+            onClick={() => restorePage.mutate(page.id)}
+          >
+            Restore
+          </button>
+        </div>
+      )}
       {breadcrumb.length > 0 && (
         <nav aria-label="Breadcrumbs" className={crumbsStyle}>
           {breadcrumb.map((crumb, index) => (
@@ -187,7 +283,38 @@ export default function PageHeader({ id }: Props) {
           value={shownTitle}
           onChange={(event) => setDraft(event.target.value)}
         />
+        <Menu.Root>
+          <Menu.Trigger
+            className={menuButtonStyle}
+            aria-label={`Actions for ${page.title || "Untitled"}`}
+          >
+            <BiDotsHorizontalRounded />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner sideOffset={4} align="end">
+              <Menu.Popup className={menuPopupStyle}>
+                <Menu.Item className={menuItemStyle} onClick={requestDelete}>
+                  Delete
+                </Menu.Item>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
       </div>
+      <ConfirmArchiveDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={page.title}
+        hasChildren={hasChildren}
+        onConfirm={() =>
+          archive({
+            id: page.id,
+            title: page.title,
+            parentId: page.parentId,
+            activeId: id,
+          })
+        }
+      />
     </div>
   );
 }

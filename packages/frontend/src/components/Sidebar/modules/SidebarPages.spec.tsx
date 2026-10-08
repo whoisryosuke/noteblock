@@ -9,13 +9,22 @@ import SidebarPages from "./SidebarPages";
 import {
   useCreatePage,
   usePageChildren,
+  usePageIcon,
   usePageTree,
+  useRenamePage,
 } from "../../../hooks/usePages";
+import { useArchiveFlow } from "../../../hooks/useArchiveFlow";
 
 vi.mock("../../../hooks/usePages", () => ({
   usePageTree: vi.fn(),
   usePageChildren: vi.fn(),
   useCreatePage: vi.fn(),
+  useRenamePage: vi.fn(),
+  usePageIcon: vi.fn(),
+}));
+
+vi.mock("../../../hooks/useArchiveFlow", () => ({
+  useArchiveFlow: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -36,9 +45,29 @@ vi.mock("@tanstack/react-router", () => ({
   useParams: () => ({ pageId: "active-1" }),
 }));
 
+vi.mock("emoji-picker-react", () => ({
+  default: ({
+    onEmojiClick,
+  }: {
+    onEmojiClick: (data: { emoji: string; unified: string }) => void;
+  }) => (
+    <button
+      type="button"
+      onClick={() => onEmojiClick({ emoji: "🚀", unified: "1f680" })}
+    >
+      rocket
+    </button>
+  ),
+  EmojiStyle: { NATIVE: "native" },
+  Theme: { DARK: "dark", LIGHT: "light", AUTO: "auto" },
+}));
+
 const treeMock = vi.mocked(usePageTree);
 const childrenMock = vi.mocked(usePageChildren);
 const createMock = vi.mocked(useCreatePage);
+const renameMock = vi.mocked(useRenamePage);
+const iconMock = vi.mocked(usePageIcon);
+const archiveFlowMock = vi.mocked(useArchiveFlow);
 
 afterEach(() => {
   cleanup();
@@ -81,6 +110,9 @@ function mockTree(nodes: PageTreeNode[]) {
   } as never);
   childrenMock.mockReturnValue({ data: undefined } as never);
   createMock.mockReturnValue({ mutate: vi.fn() } as never);
+  renameMock.mockReturnValue({ mutate: vi.fn() } as never);
+  iconMock.mockReturnValue({ mutate: vi.fn() } as never);
+  archiveFlowMock.mockReturnValue({ archive: vi.fn() } as never);
 }
 
 describe("SidebarPages tree", () => {
@@ -203,5 +235,87 @@ describe("SidebarPages tree", () => {
     const { Wrapper } = wrapper();
     render(<SidebarPages />, { wrapper: Wrapper });
     expect(screen.getByText("Active").closest('[aria-current="page"]')).toBeDefined();
+  });
+
+  it("renames inline from the row menu", async () => {
+    const user = userEvent.setup();
+    const mutate = vi.fn();
+    mockTree([node({ id: "p1", title: "Old" })]);
+    renameMock.mockReturnValue({ mutate } as never);
+    const { Wrapper } = wrapper();
+    render(<SidebarPages />, { wrapper: Wrapper });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Old" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    const input = screen.getByLabelText("Rename Old");
+    await user.clear(input);
+    await user.type(input, "New{Enter}");
+    expect(mutate).toHaveBeenCalledWith({ id: "p1", title: "New" });
+  });
+
+  it("changes the icon from the row menu", async () => {
+    const user = userEvent.setup();
+    const mutate = vi.fn();
+    mockTree([node({ id: "p1", title: "Iconic" })]);
+    iconMock.mockReturnValue({ mutate } as never);
+    const { Wrapper } = wrapper();
+    render(<SidebarPages />, { wrapper: Wrapper });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Iconic" }));
+    await user.click(await screen.findByText("Change icon…"));
+    await user.click(await screen.findByRole("button", { name: "rocket" }));
+    expect(mutate).toHaveBeenCalledWith({
+      id: "p1",
+      icon: { type: "EMOJI", value: "🚀" },
+    });
+  });
+
+  it("archives directly when the page has no children", async () => {
+    const user = userEvent.setup();
+    const archive = vi.fn();
+    mockTree([node({ id: "p1", title: "Solo" })]);
+    archiveFlowMock.mockReturnValue({ archive } as never);
+    const { Wrapper } = wrapper();
+    render(<SidebarPages />, { wrapper: Wrapper });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Solo" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    expect(archive).toHaveBeenCalledWith({
+      id: "p1",
+      title: "Solo",
+      parentId: null,
+      activeId: "active-1",
+      fallbackId: "p1",
+    });
+    expect(screen.queryByText(/Archive “Solo”/)).toBeNull();
+  });
+
+  it("confirms before archiving a page with children", async () => {
+    const user = userEvent.setup();
+    const archive = vi.fn();
+    mockTree([node({ id: "p1", title: "Parent", hasChildren: true })]);
+    childrenMock.mockReturnValue({
+      data: [node({ id: "c1", title: "Child", parentId: "p1" })],
+    } as never);
+    archiveFlowMock.mockReturnValue({ archive } as never);
+    const { Wrapper } = wrapper();
+    render(<SidebarPages />, { wrapper: Wrapper });
+
+    // Expand so the row menu is associated with children present.
+    await user.click(screen.getByRole("button", { name: "Expand Parent" }));
+    await user.click(screen.getByRole("button", { name: "Actions for Parent" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+
+    expect(
+      screen.getByText(/Its subpages will be archived too\./),
+    ).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+    expect(archive).toHaveBeenCalledWith({
+      id: "p1",
+      title: "Parent",
+      parentId: null,
+      activeId: "active-1",
+      fallbackId: "p1",
+    });
   });
 });
