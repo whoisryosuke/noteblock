@@ -17,6 +17,14 @@ import {
   type SerializedCustomParagraphNode,
 } from "./ParagraphNode";
 import {
+  CustomHeading1Node,
+  CustomHeading2Node,
+  headingNodeConfig,
+} from "./HeadingNode";
+import { CustomQuoteNode, quoteNodeConfig } from "./QuoteNode";
+import { CustomCalloutNode } from "./CalloutNode";
+import { CustomCodeNode, codeNodeConfig } from "./CodeNode";
+import {
   convertBlock,
   createBlockId,
   exportChildrenJSON,
@@ -27,9 +35,8 @@ import {
 } from "./block";
 
 /**
- * Minimal block-element fixture proving the helpers are node-agnostic
- * (P2.2+ nodes follow the same pattern). `inline` fixtures behave like
- * links; block fixtures like headings/quotes.
+ * Minimal inline-element fixture for the nesting test (stands in for
+ * link-like nodes; links themselves are not a v1 block).
  */
 function createFixtureClass(type: string, inline = false) {
   class FixtureBlockNode extends ElementNode {
@@ -83,14 +90,24 @@ function createFixtureClass(type: string, inline = false) {
   return FixtureBlockNode;
 }
 
-const FixtureHeading = createFixtureClass("test-heading");
-const FixtureQuote = createFixtureClass("test-quote");
 const FixtureLink = createFixtureClass("test-link", true);
 
 function createTestEditor() {
   return createEditor({
     namespace: "block-spec",
-    nodes: [CustomParagraphNode, paragraphNodeConfig, FixtureHeading, FixtureQuote, FixtureLink],
+    nodes: [
+      CustomParagraphNode,
+      paragraphNodeConfig,
+      CustomHeading1Node,
+      CustomHeading2Node,
+      headingNodeConfig,
+      CustomQuoteNode,
+      quoteNodeConfig,
+      CustomCalloutNode,
+      CustomCodeNode,
+      codeNodeConfig,
+      FixtureLink,
+    ],
     onError: (error) => {
       throw error;
     },
@@ -164,14 +181,29 @@ describe("convertBlock", () => {
       create: (id: string) => new CustomParagraphNode(id),
     },
     {
-      name: "heading",
-      type: "test-heading",
-      create: (id: string) => new FixtureHeading(id),
+      name: "heading1",
+      type: "custom-heading-1",
+      create: (id: string) => new CustomHeading1Node(id),
+    },
+    {
+      name: "heading2",
+      type: "custom-heading-2",
+      create: (id: string) => new CustomHeading2Node(id),
     },
     {
       name: "quote",
-      type: "test-quote",
-      create: (id: string) => new FixtureQuote(id),
+      type: "custom-quote",
+      create: (id: string) => new CustomQuoteNode(id),
+    },
+    {
+      name: "callout",
+      type: "custom-callout",
+      create: (id: string) => new CustomCalloutNode("info", null, id),
+    },
+    {
+      name: "code",
+      type: "custom-code",
+      create: (id: string) => new CustomCodeNode(undefined, id),
     },
   ];
 
@@ -239,7 +271,7 @@ describe("convertBlock", () => {
       detached = new CustomParagraphNode("detached");
     });
     expect(() =>
-      convertBlock(editor, detached, () => new FixtureHeading()),
+      convertBlock(editor, detached, () => new CustomHeading1Node()),
     ).toThrow(/no longer exists/);
   });
 
@@ -252,7 +284,7 @@ describe("convertBlock", () => {
     if (root === null || !$isElementNode(root)) throw new Error("setup failed");
     const rootNode: ElementNode = root;
     expect(() =>
-      convertBlock(editor, rootNode, () => new FixtureHeading()),
+      convertBlock(editor, rootNode, () => new CustomHeading1Node()),
     ).toThrow(/detached/);
   });
 });

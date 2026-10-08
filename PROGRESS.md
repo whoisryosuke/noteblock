@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P2.6 done)_
-**Current phase:** Phase 2 — Block nodes
-**Current task:** P2.7 (next)
+**Last updated:** _2026-10-08 by agent (P2.7 done — Phase 2 complete)_
+**Current phase:** Phase 3 — Sidebar & page hierarchy UI
+**Current task:** P3.1 (next)
 
 ---
 
@@ -71,7 +71,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 - [x] **P2.4** `CalloutNode`
 - [x] **P2.5** `CodeNode`
 - [x] **P2.6** `ChildPageNode`
-- [ ] **P2.7** Registration, hydration & sync for all types
+- [x] **P2.7** Registration, hydration & sync for all types
 
 ### Phase 3 — Sidebar & page hierarchy UI
 
@@ -177,6 +177,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P2.4 | `CustomCalloutNode extends ElementNode` (no stock base, no replace config) + variant toggle button + `CalloutTogglePlugin` | Styling via direct Panda classes (stock `createDOM` isn't inherited, unlike headings). Toggle cycles variants preserving emoji; emoji editing UI deferred to P2.4→P4.2 (block menu reuses P3.2's picker) — data path (field, setters, persistence) lands now. Transformer accepts `note` alias → info; export mirrors it. Module-level `dependencies` must sit below the class (TDZ). |
 | 2026-10-08 | P2.5 | `CustomCodeNode extends CodeNode` (code-core) + `CodeHighlightPlugin` (`registerCodeHighlighting` = highlight + Tab handlers); visual language selector deferred to P4.2 | 0.49 split code into core/prism; `@lexical/code` re-export verified working in browser AND node (no dep churn). Highlight theme via Panda semantic tokens. Selector UI needs reconciler-safe placement — same call as callout emoji: language model + fence capture + theme ship now; picker joins P4.2's per-block controls. Tab/Enter are stock behaviors wired by registration (manual script). |
 | 2026-10-08 | P2.6 | `CustomChildPageNode extends DecoratorNode` (atomic, `isInline false`, `isIsolated true`) + `ChildPageBlock` component + page-change bus | Decorators mount automatically via `RichTextPlugin` — zero wiring. Live updates via interim `CustomEvent`-free typed bus in `services/api` (P3.1 replaces with Query subscriptions); emit on create/update/delete. `SyncPlugin` sends top-level `childPageId` (P1.4 contract). `convertBlock` now rejects non-element targets (docs already claimed it). Node file is `.tsx` (JSX `decorate`). |
+| 2026-10-08 | P2.7 | Hydration set derived from the shared registry; 6×6 real-node conversion matrix; no JSON migration needed | `KNOWN_LEXICAL_TYPES` = registry kinds → lexical types (replacing the hand list; grows with the registry). Fixture block classes replaced by real nodes (43 conversion tests). Stored dev JSON already matches current shape (`blockId` present; missing ids get minted). Drag/reorder is type-agnostic by construction — manual all-types script covers it. |
 
 ---
 
@@ -208,6 +209,7 @@ _Add as features land. Used for P6.3 and P7.\*._
 - [ ] _Type `> [!warning] ` → warning callout with tinted background → click its icon → variant cycles (light + dark); reload persists_
 - [ ] _Type ` ```ts ` + Enter → TypeScript code block with highlighting → Tab indents, Enter adds a line → reload persists (light + dark)_
 - [ ] _Create a child page (API/sidebar) → parent shows icon+title card → click navigates → rename in sidebar updates the card live → delete the card block archives the child_
+- [ ] _Page with one of each block type (paragraph, H1, H2, callout, quote, code, child page) → reload unchanged, no console errors → drag-reorder every block → persists_
 - [ ] _Change page icon → updates sidebar, header, child-page block_
 - [ ] _Convert paragraph → each block type → undo → content intact_
 - [ ] _Search by title and by body text → navigate to result_
@@ -255,6 +257,20 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P2.7
+
+**Goal:** All-type registration, registry-derived hydration, full conversion matrix, old-JSON check.
+**Outcome:** done (all-types reload/reorder left as a manual script).
+**Changes:**
+
+- `HydratePlugin` — `KNOWN_LEXICAL_TYPES` derived from `BLOCK_TYPES` + kind→lexical composition (auto-extends with the registry).
+- `block.spec.ts` — fixture block classes replaced by the 6 real node classes (43 conversion tests, all green incl. code pairs).
+- `serialization.ts` — exported `BLOCK_TYPE_TO_LEXICAL` (needed by the derivation).
+- Verified stored dev JSON matches current shape (no migration); Editor registration list reviewed complete.
+  **Verification:** frontend 72/72; `pnpm typecheck/lint/test/build` + e2e 10/10 green.
+  **Decisions:** P2.7 row (derivation, matrix, no-migration).
+  **Follow-ups:** Phase 3 sidebar (needs P3.1 data layer first: TanStack Query per D5, replacing the page bus).
 
 ### 2026-10-08 — agent — P2.6
 
@@ -449,6 +465,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P2.7 Registration, hydration & sync for all types** — every node registered (verify Editor list), hydration/serialization covers every `BlockType`, drag + fractional ordering for all types, full conversion matrix test across real node pairs, old-paragraph-JSON migration check.
-- Gotchas: hydration allowlist should become registry-derived (replace `KNOWN_LEXICAL_TYPES`); `convertBlock` matrix in `block.spec.ts` currently uses fixtures — extend with real pairs; verify a page with one of each type survives reload + reorder (manual); dev stack running.
-- Working tree has uncommitted P2.6 work — commit `feat(editor): child-page decorator block (P2.6)` (never push).
+- Start with **P3.1 Page tree data layer** — TanStack Query setup + `usePageTree()`/`usePageChildren(id)` hooks with optimistic mutations, cache keys documented, editor↔sidebar cache sharing (replaces the page bus).
+- Gotchas: TanStack Query is NOT installed (add it — decided D5); check version compat with React 19; mocked-API hook tests (vitest); dev stack running.
+- Working tree has uncommitted P2.7 work — commit `feat(editor): all-type registration, conversion matrix (P2.7)` (never push).

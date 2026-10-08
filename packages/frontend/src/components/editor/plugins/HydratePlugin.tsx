@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import type { SerializedLexicalNode } from "lexical";
+import { BLOCK_KIND_TO_BLOCK_TYPE, BLOCK_TYPES, type BlockKind } from "shared/blocks";
 import { blocksService } from "../../../services/api/block";
+import { BLOCK_TYPE_TO_LEXICAL } from "../serialization";
 
 type Props = {
   pageId: string;
@@ -9,21 +11,19 @@ type Props = {
 };
 
 /**
- * Lexical node types this editor build knows how to hydrate. Blocks with
- * other types are skipped, not crashed on. P2.7 replaces this allowlist
- * with the shared block registry.
+ * Lexical node types this editor build knows how to hydrate, derived from
+ * the shared block registry: every `BlockKind` maps to its persisted
+ * lexical type, so growing the registry extends hydration automatically.
+ * Blocks with other types (e.g. dormant legacy `BlockType`s) are skipped,
+ * not crashed on. P1.4 guarantees skipped blocks are never deleted by sync.
  * IMPORTANT: the order map is primed only with loaded blocks — otherwise
  * SyncPlugin would mistake skipped blocks for deletions and remove them.
  */
-const KNOWN_LEXICAL_TYPES = new Set([
-  "custom-paragraph",
-  "custom-heading-1",
-  "custom-heading-2",
-  "custom-quote",
-  "custom-callout",
-  "custom-code",
-  "custom-child-page",
-]);
+const KNOWN_LEXICAL_TYPES: ReadonlySet<string> = new Set(
+  (Object.keys(BLOCK_TYPES) as BlockKind[]).map(
+    (kind) => BLOCK_TYPE_TO_LEXICAL[BLOCK_KIND_TO_BLOCK_TYPE[kind]],
+  ),
+);
 
 type BlockContent = {
   type?: unknown;

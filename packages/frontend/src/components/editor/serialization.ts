@@ -14,7 +14,7 @@ const LEXICAL_TO_BLOCK_TYPE: Record<string, BlockType> = {
   "custom-child-page": "CHILD_PAGE",
 };
 
-const BLOCK_TYPE_TO_LEXICAL: Record<BlockType, string> = {
+export const BLOCK_TYPE_TO_LEXICAL: Record<BlockType, string> = {
   PARAGRAPH: "custom-paragraph",
   HEADING_1: "custom-heading-1",
   HEADING_2: "custom-heading-2",
