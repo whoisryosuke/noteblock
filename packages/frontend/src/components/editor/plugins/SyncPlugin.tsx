@@ -9,6 +9,7 @@ import {
 import { generateKeyBetween } from "fractional-indexing";
 import { blocksService } from "../../../services/api/block";
 import { lexicalTypeToBlockType } from "../serialization";
+import { getBlockId } from "../nodes/block";
 import type { InputJsonValue } from "../../../../../shared/src/generated/prisma/runtime/client";
 import type { CustomLexicalNode } from "../../../types/nodes";
 
@@ -157,13 +158,6 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
 function isBlockNode(node: LexicalNode): boolean {
   const parent = node.getParent();
   return !parent || parent.getType() === "root";
-}
-
-function getBlockId(node: LexicalNode): string | null {
-  if ("__blockId" in node) {
-    return (node as unknown as { __blockId: string }).__blockId ?? null;
-  }
-  return null;
 }
 
 function computeOrder(

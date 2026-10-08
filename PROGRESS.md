@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P1.4 done — Phase 1 complete)_
+**Last updated:** _2026-10-08 by agent (P2.1 done)_
 **Current phase:** Phase 2 — Block nodes
-**Current task:** P2.1 (next)
+**Current task:** P2.2 (next)
 
 ---
 
@@ -65,7 +65,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 ### Phase 2 — Block nodes
 
-- [ ] **P2.1** Node base & ID preservation utility
+- [x] **P2.1** Node base & ID preservation utility
 - [ ] **P2.2** `HeadingNode` (H1, H2)
 - [ ] **P2.3** `QuoteNode`
 - [ ] **P2.4** `CalloutNode`
@@ -168,6 +168,9 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P1.4 | Block writes go through `prepare`-style validation in `BlockService`: registry-strict types, `searchableText` always server-computed, flat `childPageId` contract | Prisma `BlockCreateInput` has no `childPageId` scalar (relation-only), so the service/DTOs use `BlockUnchecked*` inputs (flat sync contract); `SyncPlugin` now sends `pageId` instead of `page:{connect}`. Unknown types (incl. dormant `LIST` etc.), missing targets (404), and link/type mismatches are 400. Server ignores client-sent `searchableText`. |
 | 2026-10-08 | P1.4 | Link lifecycle: keep-on-omission, archive-on-unlink, restore-on-link | Same-type upserts without the field keep the stored link (reorder-safe); converting TO `child_page` requires an explicit target; converting AWAY drops the link and archives the old target; DELETE removes the row + archives. Archive/restore reuse `PagesService` (no duplication). Non-atomic across the two steps by design (validated first; retryable). GET `/blocks/:id` now 404s on missing (was 200-null). |
 | 2026-10-08 | P1.4 | Unit + e2e jest configs share the transpile-only `test/ts-transformer.js` | Proving the P1.3 cache theory: after cache deletion, unit failed identically — ts-jest never transformed workspace sources here. Both configs now use the scope-free transpiler (types via `pnpm typecheck`). Also handles ESM-only `fractional-indexing`. |
+| 2026-10-08 | P2.1 | `nodes/block.ts`: `createBlockId/getBlockId/setBlockId/readBlockId/stampBlockJSON/exportChildrenJSON/convertBlock`; `ParagraphNode` + `SyncPlugin` consolidated onto them | Lexical stays frontend-only (no Lexical dep in `shared`). `convertBlock(editor, source, factory)` owns its single `editor.update` (must be called outside one — nested updates queue silently); moves (never clones) children; copies format/indent/direction; returns the new key; rejects detached/root/non-element sources. |
+| 2026-10-08 | P2.1 | `importJSON`-drops-children is NOT a bug — no change made | Verified in installed Lexical 0.49.0 (`$parseSerializedNodeImpl` appends parsed children after `importJSON` returns). Round-trip test proves hydration restores id + full inline tree. The REAL bug was `exportBlock` self-recursion (→ stack overflow on any non-inline child) compounded by `exportJSON` leaving `children: []` — fixed by descending recursion. Fixture `clone()` must preserve `__key` (Lexical verifies in dev); same holds for `CustomParagraphNode.clone` (already correct). |
+| 2026-10-08 | P2.1 | Conversion matrix covers paragraph + 2 fixtures; single-update proven by update-listener counting | Real H1/H2/quote/callout/code nodes don't exist yet (P2.2–P2.5), so "every pair" is proven on the mechanism (9 pairs incl. identity) — P2.7 extends the matrix to all real node pairs. No `@lexical/history` dep added: 1 update ⇒ 1 history entry is framework contract; listener count asserts exactly 1. |
 
 ---
 
@@ -242,6 +245,20 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P2.1
+
+**Goal:** Shared block-node helpers, `convertBlock`, ParagraphNode bug fixes, conversion tests.
+**Outcome:** done.
+**Changes:**
+
+- `frontend/.../nodes/block.ts` (new) — identity helpers, `stampBlockJSON`, `exportChildrenJSON`, `convertBlock` (single-update, ID/position/content preserving, returns new key).
+- `frontend/.../nodes/ParagraphNode.ts` — uses helpers; `exportBlock` recursion fixed (descend into children; old code re-entered the same node); `importJSON` left as-is (proven not-a-bug) with correcting comment.
+- `frontend/.../plugins/SyncPlugin.tsx` — local `getBlockId` replaced by shared helper.
+- `frontend/.../nodes/block.spec.ts` (new, 16 tests) — helper units, 9-pair conversion matrix (id/position/content/format + exactly-1-update), detached/root rejections, exportBlock round-trip with nested inline element + hydration restore.
+  **Verification:** frontend 17/17 (incl. headless Lexical, no jsdom needed); `pnpm typecheck/lint/test/build` green. Test failures during dev caught real issues: fixture `clone()` must preserve `__key`, `convertBlock` must not nest updates, node construction needs editor context.
+  **Decisions:** P2.1 rows (helper design, importJSON non-bug, matrix scope, no-history-dep proof).
+  **Follow-ups:** P2.7 extends conversion tests to all real node pairs; P4 menu consumes `convertBlock` (top-level calls only).
 
 ### 2026-10-08 — agent — P1.4
 
@@ -347,6 +364,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P2.1 Node base & ID preservation utility** — shared block-ID helper/mixin, `exportJSON`/`importJSON` base fields, `$convertBlock` (single-update, ID+content preserving); fix the two `ParagraphNode` bugs (`exportBlock` self-recursion, `importJSON` dropping children). Unit tests for every text-like conversion pair + single-undo.
-- Gotchas: Lexical 0.49.0 — check installed types before writing nodes; follow `CustomParagraphNode` patterns. `SyncPlugin` must send `childPageId` for future child-page nodes (P2.6). Dev stack running; e2e DB `notesdb_test`.
-- Working tree has uncommitted P1.4 work — commit `feat(blocks): child_page lifecycle, registry validation, server text (P1.4)` (never push).
+- Start with **P2.2 `HeadingNode` (H1, H2)** — custom node extending Lexical's `HeadingNode`, stock replacement, Panda-token styling, round-trip + `#`/`##` shortcuts + DB persistence.
+- Gotchas: Lexical 0.49.0 heading API — check `HeadingNode`/`HeadingTagType` in installed sources; `clone()` must preserve key + blockId; register via `replace`; hydration allowlist in `HydratePlugin` must gain each new type (see P2.7). Dev stack running; e2e DB `notesdb_test`.
+- Working tree has uncommitted P2.1 work — commit `feat(editor): block helpers, convertBlock, ParagraphNode fixes (P2.1)` (never push).

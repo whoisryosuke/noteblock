@@ -6,8 +6,13 @@ import {
   type LexicalEditor,
   type LexicalNodeConfig,
   type SerializedParagraphNode,
-  type LexicalNode,
 } from "lexical";
+import {
+  createBlockId,
+  exportChildrenJSON,
+  getBlockId,
+  stampBlockJSON,
+} from "./block";
 
 export type SerializedCustomParagraphNode = Spread<
   { blockId: string },
@@ -28,11 +33,11 @@ export class CustomParagraphNode extends ParagraphNode {
 
   constructor(blockId?: string, key?: NodeKey) {
     super(key);
-    this.__blockId = blockId ?? crypto.randomUUID();
+    this.__blockId = createBlockId(blockId);
   }
 
   getBlockId(): string {
-    return this.getLatest().__blockId;
+    return getBlockId(this.getLatest()) ?? createBlockId();
   }
 
   setBlockId(blockId: string): void {
@@ -41,30 +46,19 @@ export class CustomParagraphNode extends ParagraphNode {
 
   exportJSON(): SerializedCustomParagraphNode {
     const base = super.exportJSON() as SerializedCustomParagraphNode;
-    base.type = "custom-paragraph";
-    base.version = 1;
-    base.blockId = this.getBlockId();
-    return base;
+    return stampBlockJSON(base, "custom-paragraph", this.getBlockId());
   }
 
+  /**
+   * Persistence form for block sync. Fills `children` explicitly:
+   * `exportJSON()` leaves them empty (the framework only fills them during
+   * full-state export), and the previous hand-rolled recursion re-entered
+   * itself on non-inline children instead of descending (P2.1 fix).
+   */
   exportBlock(): SerializedCustomParagraphNode {
-    const base = super.exportJSON() as SerializedCustomParagraphNode;
-    base.type = "custom-paragraph";
-    base.version = 1;
-    base.blockId = this.getBlockId();
-
-    const getChildNodeJSON = (childNode: LexicalNode) => {
-      if (childNode.isInline()) {
-        return childNode.exportJSON();
-      }
-      return getChildNodeJSON(childNode);
-    };
-
-    // Recursively
-    const children = this.getChildren().map(getChildNodeJSON);
-    base.children = children;
-
-    return base;
+    const json = this.exportJSON();
+    json.children = exportChildrenJSON(this);
+    return json;
   }
 
   static importJSON(
@@ -74,7 +68,8 @@ export class CustomParagraphNode extends ParagraphNode {
     node.setFormat(serialized.format);
     node.setIndent(serialized.indent);
     node.setDirection(serialized.direction);
-    // Lexical handles appending child nodes
+    // Children are appended by Lexical's parser after this returns
+    // ($parseSerializedNodeImpl) — nothing to restore here (verified P2.1).
     return node;
   }
 
