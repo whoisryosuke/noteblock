@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P3.1 done)_
+**Last updated:** _2026-10-08 by agent (P3.2 done)_
 **Current phase:** Phase 3 — Sidebar & page hierarchy UI
-**Current task:** P3.2 (next)
+**Current task:** P3.3 (next)
 
 ---
 
@@ -76,7 +76,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 ### Phase 3 — Sidebar & page hierarchy UI
 
 - [x] **P3.1** Page tree data layer
-- [ ] **P3.2** `PageIcon` & `EmojiPicker`
+- [x] **P3.2** `PageIcon` & `EmojiPicker`
 - [ ] **P3.3** Sidebar tree
 - [ ] **P3.4** Page header
 - [ ] **P3.5** Page actions & archive UX
@@ -179,6 +179,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P2.6 | `CustomChildPageNode extends DecoratorNode` (atomic, `isInline false`, `isIsolated true`) + `ChildPageBlock` component + page-change bus | Decorators mount automatically via `RichTextPlugin` — zero wiring. Live updates via interim `CustomEvent`-free typed bus in `services/api` (P3.1 replaces with Query subscriptions); emit on create/update/delete. `SyncPlugin` sends top-level `childPageId` (P1.4 contract). `convertBlock` now rejects non-element targets (docs already claimed it). Node file is `.tsx` (JSX `decorate`). |
 | 2026-10-08 | P2.7 | Hydration set derived from the shared registry; 6×6 real-node conversion matrix; no JSON migration needed | `KNOWN_LEXICAL_TYPES` = registry kinds → lexical types (replacing the hand list; grows with the registry). Fixture block classes replaced by real nodes (43 conversion tests). Stored dev JSON already matches current shape (`blockId` present; missing ids get minted). Drag/reorder is type-agnostic by construction — manual all-types script covers it. |
 | 2026-10-08 | P3.1 | TanStack Query v5 (`@tanstack/react-query`, React 19 compatible) + `hooks/usePages.ts` + `lib/queryClient.ts`; page bus retired | Hooks: tree/children(lazy)/detail + create/rename/icon/archive/restore mutations with snapshot-rollback optimistic updates; cache keyed by shape (`detail` vs arrays). `ChildPageBlock` now reads `usePageDetail` — sidebar mutations update embedded cards via the shared cache, replacing the interim bus (deleted). Service layer moved to shared DTOs + new endpoints. Tests need jsdom + Testing Library (added as devDeps per P0.3 provision). |
+| 2026-10-08 | P3.2 | `PageIcon` + `EmojiPicker` (Base UI Popover + `emoji-picker-react`, lazy) in `components/page/` | Chose emoji-picker-react (single dep, native style, search/categories/recents/tones built in, Theme enum). Stock plugin component would drag `@lexical/extension` — direct `registerMarkdownShortcuts`-style usage avoided; here direct `Popover` parts used (verified `render`-less button API from installed d.ts). epr default-exports the picker (lazy() directly). Placed in frontend, not design-system: design pkg has no test/lint/typecheck wiring for stateful third-party components. "Reflected everywhere" partially transfers to P3.3/P3.4 (no sidebar/header yet); `ChildPageBlock` wired to `PageIcon` now. |
 
 ---
 
@@ -258,6 +259,21 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P3.2
+
+**Goal:** PageIcon + EmojiPicker components with tests.
+**Outcome:** done (sidebar/header consumption in P3.3/P3.4).
+**Changes:**
+
+- Deps: `emoji-picker-react` (+ `@testing-library/user-event` dev for interaction tests); images rebuilt.
+- `components/page/PageIcon.tsx` (new) — iconType switch with exhaustive guard + fallback glyph; spec (2 tests).
+- `components/page/EmojiPicker.tsx` (new) — controlled Base UI Popover, lazy picker (NATIVE style, auto theme, autofocus search), remove-icon action, token styling; spec with stubbed library (3 tests: open/select, remove, Escape).
+- `ChildPageBlock` — renders through `PageIcon` (§3.2 single place).
+- `hooks/usePages.spec.tsx` — icon + detail hook tests (mocked).
+  **Verification:** frontend 82/82 (incl. 10 new); `pnpm typecheck/lint/test/build` + e2e 10/10 green; stack re-verified. Real-library search/categories + visual theming left as manual script.
+  **Decisions:** P3.2 row (library choice, placement, default-export shape).
+  **Follow-ups:** P3.3 sidebar tree (consumes tree/children hooks + PageIcon + EmojiPicker + create/archive mutations).
 
 ### 2026-10-08 — agent — P3.1
 
@@ -482,6 +498,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P3.2 `PageIcon` & `EmojiPicker`** — icon component by `iconType` + fallback glyph; popover picker with search/categories/recents behind our own component (check `emoji-picker-react` vs `emoji-mart` first); token theming; "Remove icon" action.
-- Gotchas: lazy-load the picker (bundle size — PLAN risks); keyboard operable; new emoji dep needs image rebuild; dev stack running.
-- Working tree has uncommitted P3.1 work — commit `feat(pages): tanstack query data layer (P3.1)` (never push).
+- Start with **P3.3 Sidebar tree** — tree UI (icon+title rows, hover/focus toggle replacing icon, lazy children, indent, persisted expanded state, active highlight, row-hover `+`, root `+ New page`), keyboard nav (arrows/Enter), auto-expand on child create. Consumes P3.1 hooks + P3.2 components.
+- Gotchas: hover-only affordances need focus + touch alternatives (§3.7, P6.3 prep); expanded state in localStorage; creating a child auto-expands the parent; rows without children show no toggle; dev stack running.
+- Working tree has uncommitted P3.2 work — commit `feat(pages): PageIcon and EmojiPicker (P3.2)` (never push).

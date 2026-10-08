@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { usePageDetail } from "../../hooks/usePages";
+import PageIcon from "../page/PageIcon";
 import { css } from "../../../styled-system/css";
 
 const linkStyle = css({
@@ -31,8 +32,6 @@ const titleStyle = css({
   fontWeight: "medium",
 });
 
-const FALLBACK_ICON = "📄";
-
 type Props = {
   childPageId: string;
 };
@@ -50,7 +49,9 @@ export default function ChildPageBlock({ childPageId }: Props) {
   if (isPending || !page) {
     return (
       <div className={linkStyle} aria-busy="true">
-        <span className={iconStyle}>{FALLBACK_ICON}</span>
+        <span className={iconStyle}>
+          <PageIcon icon={null} />
+        </span>
         <span className={titleStyle}>Loading…</span>
       </div>
     );
@@ -62,7 +63,9 @@ export default function ChildPageBlock({ childPageId }: Props) {
       params={{ pageId: page.id }}
       className={linkStyle}
     >
-      <span className={iconStyle}>{page.icon?.value ?? FALLBACK_ICON}</span>
+      <span className={iconStyle}>
+        <PageIcon icon={page.icon} />
+      </span>
       <span className={titleStyle}>{page.title || "Untitled"}</span>
     </Link>
   );
