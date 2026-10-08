@@ -13,6 +13,7 @@ import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import SyncPlugin from "./plugins/SyncPlugin";
 import HydratePlugin from "./plugins/HydratePlugin";
 import MarkdownPlugin from "./plugins/MarkdownPlugin";
+import CalloutTogglePlugin from "./plugins/CalloutTogglePlugin";
 import {
   CustomParagraphNode,
   paragraphNodeConfig,
@@ -26,6 +27,7 @@ import {
   CustomQuoteNode,
   quoteNodeConfig,
 } from "./nodes/QuoteNode";
+import { CustomCalloutNode } from "./nodes/CalloutNode";
 import { css } from "../../../styled-system/css";
 
 const containerStyle = css({
@@ -123,6 +125,7 @@ function Editor({ pageId }: EditorProps) {
       headingNodeConfig,
       CustomQuoteNode,
       quoteNodeConfig,
+      CustomCalloutNode,
     ],
   };
 
@@ -141,6 +144,7 @@ function Editor({ pageId }: EditorProps) {
         <HistoryPlugin />
         <AutoFocusPlugin />
         <MarkdownPlugin />
+        <CalloutTogglePlugin />
         <HydratePlugin pageId={pageId} orderMapRef={orderMapRef} />
         <SyncPlugin pageId={pageId} orderMapRef={orderMapRef} />
 

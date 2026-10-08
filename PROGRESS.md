@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P2.3 done)_
+**Last updated:** _2026-10-08 by agent (P2.4 done)_
 **Current phase:** Phase 2 — Block nodes
-**Current task:** P2.4 (next)
+**Current task:** P2.5 (next)
 
 ---
 
@@ -68,7 +68,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 - [x] **P2.1** Node base & ID preservation utility
 - [x] **P2.2** `HeadingNode` (H1, H2)
 - [x] **P2.3** `QuoteNode`
-- [ ] **P2.4** `CalloutNode`
+- [x] **P2.4** `CalloutNode`
 - [ ] **P2.5** `CodeNode`
 - [ ] **P2.6** `ChildPageNode`
 - [ ] **P2.7** Registration, hydration & sync for all types
@@ -174,6 +174,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P2.2 | Two classes (`CustomHeading1Node/H2`, one file) + single dispatching `replace` config; no `withKlass`; h3+ downgrades to H2 | Registration is keyed by replaced type — two configs would overwrite each other. `withKlass` can't cover two classes (and nothing subscribes to stock `HeadingNode`, verified in our src). Downgrade keeps pasted/markdown h3+ content persistent instead of crashing on an unregistered type. |
 | 2026-10-08 | P2.2 | `@lexical/markdown@0.49.0` added (exact); local `MarkdownPlugin` registers only `HEADING` | Shortcuts are an explicit Done-when bullet with no in-repo facility. Stock plugin component would drag in `@lexical/extension` too — direct `registerMarkdownShortcuts` needs just markdown. QUOTE/CODE transformers join in P2.3/P2.5. Styling via `theme.heading` Panda classes (semantic tokens, light/dark-safe). |
 | 2026-10-08 | P2.3 | `CustomQuoteNode` (single class, `withKlass` SET) + `QUOTE` transformer | One class covers all cases so the withKlass contract holds — stock QuoteNode transforms/listeners inherit properly. Styling: left-border + padding + gray.11 via Panda tokens. No new deps (reuses P2.2's markdown package). |
+| 2026-10-08 | P2.4 | `CustomCalloutNode extends ElementNode` (no stock base, no replace config) + variant toggle button + `CalloutTogglePlugin` | Styling via direct Panda classes (stock `createDOM` isn't inherited, unlike headings). Toggle cycles variants preserving emoji; emoji editing UI deferred to P2.4→P4.2 (block menu reuses P3.2's picker) — data path (field, setters, persistence) lands now. Transformer accepts `note` alias → info; export mirrors it. Module-level `dependencies` must sit below the class (TDZ). |
 
 ---
 
@@ -202,6 +203,7 @@ _Add as features land. Used for P6.3 and P7.\*._
 
 - [ ] _Create nested page 3 levels deep → appears in sidebar, breadcrumbs, and parent document_
 - [ ] _Type `# ` → H1 and `## ` → H2 in the editor → styled distinctly → reload persists → convert paragraph→heading→undo keeps content_
+- [ ] _Type `> [!warning] ` → warning callout with tinted background → click its icon → variant cycles (light + dark); reload persists_
 - [ ] _Change page icon → updates sidebar, header, child-page block_
 - [ ] _Convert paragraph → each block type → undo → content intact_
 - [ ] _Search by title and by body text → navigate to result_
@@ -249,6 +251,20 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P2.4
+
+**Goal:** Callout node with variants, toggle control, shortcut creation, tests.
+**Outcome:** done.
+**Changes:**
+
+- `frontend/.../nodes/CalloutNode.ts` (new) — `CustomCalloutNode` (variant + emoji fields, key-preserving clone, stamped JSON, corrupt-data fallbacks), `CALLOUT_VARIANTS`/`nextCalloutVariant`/`isCalloutVariant`/`$createCalloutNode`, `CALLOUT_MARKDOWN` transformer (`> [!note|info|tip|warning|danger] `), icon toggle button in `createDOM` (contenteditable-free island).
+- `frontend/.../plugins/CalloutTogglePlugin.tsx` (new) — `CLICK_COMMAND` handler cycling variants.
+- `frontend/.../nodes/CalloutNode.spec.ts` (new, 6 tests) — all-variant round-trip, corrupt fallbacks, setter/cycle logic, shortcut creation per variant, registry maps, real conversion.
+- Wiring: node registered (no replace config — nothing stock to replace), `CALLOUT_MARKDOWN` in `MarkdownPlugin`, serialization map + hydration allowlist extended.
+  **Verification:** frontend 33/33; `pnpm typecheck/lint/test/build` + e2e 10/10 green. No new deps, no rebuild. DOM toggle behavior + light/dark visuals left as a manual script.
+  **Decisions:** P2.4 row (direct classes, toggle scope, emoji deferral, note alias, TDZ).
+  **Follow-ups:** P2.5 Code (needs `@lexical/code` dep — check installed tree first; language + highlight + Tab/Enter semantics).
 
 ### 2026-10-08 — agent — P2.3
 
@@ -397,6 +413,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P2.4 `CalloutNode`** — custom `ElementNode` with variant (`info|tip|warning|danger`) + optional emoji, visually distinct from Quote, variant/emoji control, creation path, round-trip + persistence tests.
-- Gotchas: no stock base — extend `ElementNode` directly with full import/export/DOM methods; inline content model like paragraphs; variant colors from semantic tokens (light/dark). Dev stack running; e2e DB `notesdb_test`.
-- Working tree has uncommitted P2.3 work — commit `feat(editor): quote node with shortcut (P2.3)` (never push).
+- Start with **P2.5 `CodeNode`** — custom node extending `@lexical/code`'s `CodeNode` (check if installed; add `0.49.0` exact if not), language selector, highlight registration, Tab/Enter semantics, ``` shortcut, round-trip + persistence tests.
+- Gotchas: code highlighting setup differs by version — read installed `@lexical/code` sources; no inline formatting inside code; theme needs `code` classes for light/dark.
+- Working tree has uncommitted P2.4 work — commit `feat(editor): callout node with variants (P2.4)` (never push).
