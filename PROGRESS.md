@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P5.3 done — Phase 5 complete)_
+**Last updated:** _2026-10-08 by agent (P6.1 done)_
 **Current phase:** Phase 6 — PWA & mobile
-**Current task:** P6.1 (next)
+**Current task:** P6.2 (next)
 
 ---
 
@@ -95,7 +95,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 ### Phase 6 — PWA & mobile
 
-- [ ] **P6.1** PWA shell
+- [x] **P6.1** PWA shell
 - [ ] **P6.2** Responsive layout
 - [ ] **P6.3** Touch ergonomics
 
@@ -189,6 +189,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P5.1 | Search indexes: `searchTsv` generated column + GIN, `pg_trgm` + title trigram GIN, NULL backfill | Migration `20261008181000_search_indexes` (hand-authored like P1.1): `CREATE EXTENSION pg_trgm`; backfill `searchableText` from Lexical JSON via `jsonb_path_query(content,'$.**.text')` (NULL rows only — 10 of 18 dev rows); `searchTsv tsvector GENERATED ALWAYS AS (to_tsvector('english',coalesce(...))) STORED` + GIN; trigram GIN on `Page.title`. Schema declares `Unsupported("tsvector")` (type mapping only). Rollback documented in the migration header (manual; Prisma has no downs). **Verified `migrate diff` is NOT clean**: it flags both GIN indexes + the generated expression for removal — diff output must never be applied blindly (also noted in schema comment). |
 | 2026-10-08 | P5.2 | `GET /search` (titles via trigram ILIKE, content via `@@` + rank + `<mark>` headlines, grouped, archived-excluded) | One `SearchService` file, static SQL with bound params only (`tsquery` built from sanitized word tokens). Title match = ANY token substring (trigram-indexable); content = ALL tokens AND with last-token prefix; title hits rank first, then max block rank, then recency (10 pages / 3 snippets). Empty query → recent pages, same shape. Shared `search.ts` (`SearchHit`, limits, tokenize/tsquery builders) exported via `./search` for the P5.3 modal. |
 | 2026-10-08 | P5.3 | Search modal: Cmd/Ctrl+K + sidebar button, debounced `useSearch`, keyboard nav, mobile full-screen | `SearchModalProvider` in `Layout` (shortcut + open state via `useSearchModal`); Base UI Dialog (native Escape/focus-trap), 250ms debounced query, arrows/Enter navigation, loading/empty/error+retry states, empty query shows recents. Rows link to pages with icon, client-resolved breadcrumbs (cached `usePageDetail`), first snippet via `sanitizeSnippet` (mark-only `<mark>` allowlist, unwraps the rest). Popup is full-screen on mobile, top-anchored card on md+ (Panda responsive objects, drawer-recipe precedent). |
+| 2026-10-08 | P6.1 | PWA shell: `vite-plugin-pwa@2` generateSW + manifest + icons + update prompt + offline banner | `src/lib/pwa.ts` (tested data): manifest (Noteblock, token `#fcfcfc` colors, 192/512/maskable PNGs generated via throwaway PIL script), precache shell+assets, `NetworkOnly` API rule (origin-agnostic `isApiRequest`). `useRegisterSW` behind `lib/pwaRegister` seam (virtual id unmockable in vitest); `UpdatePrompt` (prompt-type update → Reload) + `OfflineBanner` (amber, online/offline events) mounted in `Layout`; title → Noteblock. `workbox-window` added as direct dep (pnpm can't resolve it from the virtual module otherwise — build failed before). |
 | 2026-10-08 | bugfix | `nextRootPosition` tolerates legacy P1.1 backfill keys; CORS reflects request origin | User-reported: sidebar create always 500'd (`invalid order key head: 0` — `generateKeyBetween` throws on `00000001`-style keys, and all 4 dev rows carry them). Fix starts a fresh `a0…` chain that sorts after legacy rows (digits < letters); regression e2e seeds a legacy row then asserts create + tree order. E2e never caught it (test DB starts empty). CORS: fixed `http://localhost:1338` broke the app served via `:5173` or `127.0.0.1`; `origin: true` reflects (fine for single-user local app). `childBlockOrder` has the same latent shape but stored block orders are all valid — left alone. |
 
 ---
@@ -254,6 +255,20 @@ _Newest first. One entry per working session. Keep entries short and factual._
 ```
 
 ### Entries
+
+### 2026-10-08 — agent — P6.1
+
+**Goal:** Installable PWA shell with offline state and update prompt.
+**Outcome:** done (device install + real offline walkthrough left as manual scripts).
+**Changes:**
+
+- Deps: `vite-plugin-pwa@2` (dev) + `workbox-window` (direct dep — pnpm resolution fix); images rebuilt.
+- `public/icons/` (new PNGs: 192/512/maskable via throwaway PIL script, since deleted; rerun documented here) + `src/lib/pwa.ts` (manifest/workbox data, 4 tests) + `vite.config.ts` wiring + title.
+- `src/lib/pwaRegister.ts` + `src/pwa-register.d.ts` (virtual-module seam + types).
+- `components/pwa/` (new): `UpdatePrompt` (prompt-type reload) + `OfflineBanner` (amber, clear no-sync message), 3 interaction tests; both mounted in `Layout`.
+  **Verification:** frontend 158/158 (incl. 7 new); `pnpm typecheck/lint/test/build` + e2e green (lint 0 errors); `vite preview` on `dist`: manifest JSON, sw.js, and `rel="manifest"` all 200; dev stack rebuilt and serving (title live).
+  **Decisions:** P6.1 row (seam, NetworkOnly, icon regeneration note).
+  **Follow-ups:** P6.2 responsive layout (off-canvas drawer, `viewport-fit=cover`, `100dvh`, no h-scroll at 360px).
 
 ### 2026-10-08 — agent — P5.3
 
@@ -650,6 +665,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P6.1 PWA shell** — add `vite-plugin-pwa` (check installed version API first): web manifest (name, token theme/background colors, maskable icons — check `public/` for assets), service worker caching app shell + static assets only (API network-first, no offline editing in v1), "update available" prompt.
-- Gotchas: new dep → rebuild images; verify installability + offline shell with clear offline state; dev stack running.
-- Working tree has uncommitted P5.3 work — commit `feat(search): search modal (P5.3)` (never push).
+- Start with **P6.2 Responsive layout** — below the tablet breakpoint the sidebar becomes an off-canvas drawer (check current `Sidebar` drawer behavior — it may already qualify), hamburger in page header, close on navigation, `viewport-fit=cover` + safe-area insets + `100dvh` audit, no horizontal scroll at 360px.
+- Gotchas: Panda breakpoints (`sm640/md768/lg1024/...`); mobile-first; verify at 360px width; dev stack running with fresh images.
+- Working tree has uncommitted P6.1 work — commit `feat(pwa): installable shell with update prompt (P6.1)` (never push).
