@@ -29,7 +29,6 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
     children: LexicalNode[],
     forcedOrder?: string,
   ) {
-    console.log("syncing node...", node);
     const blockId = getBlockId(node);
     if (!blockId) return;
 
@@ -101,9 +100,8 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
               }
             }
 
-            // Handle changed/new blocks
-            // This gives me dirty "leaves" (aka nodes inside block-level nodes)
-            // @TODO: We should debounce this - but block-level changes should be immediate/faster
+            // Handle changed/new blocks: dirty leaves map to their block
+            // parent; dirty elements map by block id (top-level only).
             const dirtyBlockIds = new Set<string>();
             for (const key of dirtyLeaves) {
               const node = $getNodeByKey(key);
@@ -119,6 +117,22 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
                 continue;
               const blockId = getBlockId(node);
               if (blockId) dirtyBlockIds.add(blockId);
+            }
+
+            // Upsert every new/changed block. The reorder branch below only
+            // catches drag-moves (same ids, new order); text edits, inserts,
+            // and conversions keep the id order, so without this they never
+            // reached the DB.
+            const nodeByBlockId = new Map<string, LexicalNode>();
+            for (const child of children) {
+              const id = getBlockId(child);
+              if (id) nodeByBlockId.set(id, child);
+            }
+            for (const blockId of dirtyBlockIds) {
+              const node = nodeByBlockId.get(blockId);
+              if (node && isBlockNode(node)) {
+                syncNode(node as CustomLexicalNode, children);
+              }
             }
 
             // Check for reordered blocks from Lexical DnD plugin.
@@ -140,7 +154,6 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
               oldNodeOrder.some((prevBlockKey, prevBlockIndex) => {
                 const currentBlockId = currentBlockIdsOrder[prevBlockIndex];
                 if (currentBlockId !== prevBlockKey) {
-                  console.log("block moved", prevBlockKey);
                   const blockNode = children.find(
                     (item) => getBlockId(item) == prevBlockKey,
                   );

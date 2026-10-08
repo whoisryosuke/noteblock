@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { DraggableBlockPlugin_EXPERIMENTAL } from "@lexical/react/LexicalDraggableBlockPlugin";
+import { Menu } from "@base-ui/react/menu";
 import type { NodeKey } from "lexical";
+import type { BlockKind } from "shared/blocks";
 import { BiDotsVerticalRounded, BiPlus } from "react-icons/bi";
 import { css } from "../../../../styled-system/css";
+import BlockMenu from "./BlockMenu";
+import {
+  deleteBlock,
+  duplicateBlock,
+  getBlockKind,
+  turnBlockInto,
+} from "./blockMenuOps";
 import {
   hideHandle,
   insertParagraphBelow,
@@ -66,7 +75,7 @@ type HandleButtonsProps = {
 
 /**
  * The visible handle: `+` inserts a paragraph below, `⋮` selects the block
- * and opens the block menu (P4.2 popover attaches to `onOpenMenu`).
+ * and opens the block menu.
  *
  * Click-vs-drag disambiguation is the browser's native drag movement
  * threshold: the drag plugin wraps this in `draggable`, so `dragstart`
@@ -92,25 +101,28 @@ export function BlockHandleButtons({
       >
         <BiPlus aria-hidden="true" />
       </button>
-      <button
-        type="button"
+      <Menu.Trigger
         className={handleButtonStyle}
         aria-label="Open block menu"
         title="Open block menu"
-        aria-haspopup="menu"
         onClick={() => {
           if (blockKey) onOpenMenu(blockKey);
         }}
       >
         <BiDotsVerticalRounded aria-hidden="true" />
-      </button>
+      </Menu.Trigger>
     </>
   );
 }
 
+type MenuState = {
+  key: NodeKey;
+  kind: BlockKind;
+};
+
 type Props = {
   anchorElem: HTMLElement;
-  /** Fired after the block is selected; P4.2 attaches the menu popover. */
+  /** Fired after the block is selected and the menu opens. */
   onOpenMenu?: (blockKey: NodeKey) => void;
 };
 
@@ -123,15 +135,16 @@ type Props = {
  * - A ResizeObserver on the anchored block re-runs `positionHandle`, so
  *   the handle tracks height changes (typing, variant toggles) without
  *   waiting for the next mousemove.
- * - `isOnMenu` covers only the handle root: the P4.2 menu popover must
- *   either portal inside it or join this predicate, or the handle will
- *   hide while the menu is open.
+ * - The menu popover portals *inside* the handle root, so `isOnMenu`
+ *   stays true while it is open (handle visible, editor focus restored
+ *   on blur). P4.3's slash picker reuses `BlockMenu` with its own anchor.
  */
 export default function BlockHandlePlugin({ anchorElem, onOpenMenu }: Props) {
   const [editor] = useLexicalComposerContext();
   const menuRef = useRef<HTMLDivElement | null>(null);
   const targetLineRef = useRef<HTMLDivElement | null>(null);
   const [blockKey, setBlockKey] = useState<NodeKey | null>(null);
+  const [menu, setMenu] = useState<MenuState | null>(null);
   const anchoredByRef = useRef<"mouse" | "focus" | null>(null);
 
   // ResizeObserver: track anchored-block height changes.
@@ -205,28 +218,68 @@ export default function BlockHandlePlugin({ anchorElem, onOpenMenu }: Props) {
     setBlockKey(null);
   };
 
+  const openMenu = (key: NodeKey) => {
+    selectBlock(editor, key);
+    const kind = getBlockKind(editor, key);
+    if (kind) {
+      setMenu({ key, kind });
+      onOpenMenu?.(key);
+    }
+  };
+
+  const closeMenu = () => setMenu(null);
+
   return (
-    <DraggableBlockPlugin_EXPERIMENTAL
-      anchorElem={anchorElem}
-      menuRef={menuRef}
-      targetLineRef={targetLineRef}
-      onElementChanged={handleElementChanged}
-      menuComponent={
-        <div ref={menuRef} className={handleStyle} role="toolbar" aria-label="Block actions">
-          <BlockHandleButtons
-            blockKey={blockKey}
-            onInsertBelow={(key) => insertParagraphBelow(editor, key)}
-            onOpenMenu={(key) => {
-              selectBlock(editor, key);
-              onOpenMenu?.(key);
-            }}
-          />
-        </div>
-      }
-      targetLineComponent={
-        <div ref={targetLineRef} className={targetLineStyle} />
-      }
-      isOnMenu={(el) => menuRef.current?.contains(el) ?? false}
-    />
+    <Menu.Root
+      open={menu !== null}
+      onOpenChange={(open) => {
+        if (!open) closeMenu();
+      }}
+    >
+      <DraggableBlockPlugin_EXPERIMENTAL
+        anchorElem={anchorElem}
+        menuRef={menuRef}
+        targetLineRef={targetLineRef}
+        onElementChanged={handleElementChanged}
+        menuComponent={
+          <div ref={menuRef} className={handleStyle} role="toolbar" aria-label="Block actions">
+            <BlockHandleButtons
+              blockKey={blockKey}
+              onInsertBelow={(key) => insertParagraphBelow(editor, key)}
+              onOpenMenu={openMenu}
+            />
+            <Menu.Portal container={menuRef}>
+              <Menu.Positioner side="right" align="start" sideOffset={4}>
+                {menu && (
+                  <BlockMenu
+                    currentKind={menu.kind}
+                    onTurnInto={(kind) => {
+                      turnBlockInto(editor, menu.key, kind);
+                      closeMenu();
+                    }}
+                    onInsertBelow={() => {
+                      insertParagraphBelow(editor, menu.key);
+                      closeMenu();
+                    }}
+                    onDuplicate={() => {
+                      duplicateBlock(editor, menu.key);
+                      closeMenu();
+                    }}
+                    onDelete={() => {
+                      deleteBlock(editor, menu.key);
+                      closeMenu();
+                    }}
+                  />
+                )}
+              </Menu.Positioner>
+            </Menu.Portal>
+          </div>
+        }
+        targetLineComponent={
+          <div ref={targetLineRef} className={targetLineStyle} />
+        }
+        isOnMenu={(el) => menuRef.current?.contains(el) ?? false}
+      />
+    </Menu.Root>
   );
 }

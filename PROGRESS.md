@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (user-reported create+CORS fixed)_
+**Last updated:** _2026-10-08 by agent (P4.2 done)_
 **Current phase:** Phase 4 — Block menu
-**Current task:** P4.2 (next)
+**Current task:** P4.3 (next)
 
 ---
 
@@ -84,7 +84,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 ### Phase 4 — Block menu
 
 - [x] **P4.1** Block handle & menu trigger
-- [ ] **P4.2** Menu content
+- [x] **P4.2** Menu content
 - [ ] **P4.3** Slash command _(stretch)_
 
 ### Phase 5 — Search
@@ -184,6 +184,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P3.4 | `PageHeader` (breadcrumbs + icon button + debounced title) replaces the placeholder heading | Title input syncs from cache when unfocused, saves via `useRenamePage` (500ms lodash.debounce, already a dep), reverts empties locally. Icon button drives `EmojiPicker` → `usePageIcon` (set/clear). Breadcrumb links to ancestors. All writes flow through the shared cache → sidebar/header/cards update together. Fixed the `INEFFECTIVE_DYNAMIC_IMPORT` on epr (type-only static imports; real 333 kB lazy chunk). |
 | 2026-10-08 | P3.5 | Archive UX via shared `useArchiveFlow` + Base UI Toast/Menu/Dialog; row menu owns icon changes | `hooks/useArchiveFlow.ts` — archive → toast with Undo (restore) → redirect when the open page was archived (parent, else fallback root, else `/`). `components/ui/Toaster.tsx` — `ToasterHost` mounted once in `Layout` above router content; `useToastManager` lives on the `Toast` namespace (not the `toast` barrel — fixed). `PageRowMenu` — Base UI Menu with Rename / Change-icon (EmojiPicker embedded, set/clear) / Delete; sidebar confirms only when `hasChildren`, header confirms when children exist, both show archived banner with Restore in header. |
 | 2026-10-08 | P4.1 | `BlockHandlePlugin` wraps the drag plugin: `+` insert-below + `⋮` trigger, focus supplement, ResizeObserver repositioning | Click-vs-drag is the browser's native drag threshold (plugin's `draggable` wrapper; no mousedown prevention, preserving its blur/focus restore). `⋮` click selects the block (range for elements, node selection for decorators — `DecoratorNode` has no `select()` in 0.49) and fires `onOpenMenu` where the P4.2 popover attaches. Positioning mirrors plugin math (`SPACE=4`, first-line centering; zoom assumed 1). `isOnMenu` covers only the handle root — P4.2 popover must join it. Helpers live in `plugins/blockHandle.ts` (keeps `only-export-components` clean). |
+| 2026-10-08 | P4.2 | Block menu: registry turn-into + insert/duplicate/delete; SyncPlugin dirty-block fix (required) | Menu (`BlockMenu` + ops in `blockMenuOps.ts`): turn-into from `TURN_INTO_TARGETS` (registry minus child_page, current checked), insert paragraph, duplicate (exportBlock round-trip, fresh id, clone selected), delete (SyncPlugin delete → archive lifecycle). Child pages hide turn-into/duplicate. Grip is now the Base UI `Menu.Trigger`; popover portals inside the handle root (isOnMenu holds). Filter input stops keys natively (menu typeahead would swallow them). **SyncPlugin was only syncing drag-moves + deletes** — text edits/inserts/conversions never reached the DB (dirtyBlockIds computed but unused; proven by failing tests). Fix upserts every dirty top-level block; reorder branch kept (now usually a no-op). |
 | 2026-10-08 | bugfix | `nextRootPosition` tolerates legacy P1.1 backfill keys; CORS reflects request origin | User-reported: sidebar create always 500'd (`invalid order key head: 0` — `generateKeyBetween` throws on `00000001`-style keys, and all 4 dev rows carry them). Fix starts a fresh `a0…` chain that sorts after legacy rows (digits < letters); regression e2e seeds a legacy row then asserts create + tree order. E2e never caught it (test DB starts empty). CORS: fixed `http://localhost:1338` broke the app served via `:5173` or `127.0.0.1`; `origin: true` reflects (fine for single-user local app). `childBlockOrder` has the same latent shape but stored block orders are all valid — left alone. |
 
 ---
@@ -224,6 +225,7 @@ _Add as features land. Used for P6.3 and P7.\*._
 - [ ] _Install PWA; open offline_
 - [ ] _360px width: drawer sidebar, block menu via touch_
 - [ ] _Hover a block → `+`/`⋮` handle appears at first-line height → click `+` inserts + focuses a paragraph below → click `⋮` selects the block → drag the handle reorders (no menu opens, no click fires) → type to grow the block, handle tracks height_
+- [ ] _Open the block menu on each block type → turn into each other type (undo restores) → duplicate → delete → reload: DB matches the document_
 
 ---
 
@@ -247,6 +249,21 @@ _Newest first. One entry per working session. Keep entries short and factual._
 ```
 
 ### Entries
+
+### 2026-10-08 — agent — P4.2
+
+**Goal:** Block menu content (turn-into, insert, duplicate, delete) with DB persistence.
+**Outcome:** done (live pointer/DB flow left as a manual script).
+**Changes:**
+
+- `plugins/blockMenuOps.ts` (new) + spec (10 tests) — `getBlockKind` (lexical→BlockType→kind, null for nested/legacy), `TURN_INTO_TARGETS` (registry-derived), `turnBlockInto` (convertBlock, null for child_page/nested), `duplicateBlock` (exportBlock round-trip, fresh id, variant/language preserved, child_page refused), `deleteBlock`.
+- `plugins/BlockMenu.tsx` (new) + spec (5 tests) — Base UI menu: filter (labels + keywords), current-type check, child-page hiding, callbacks, Escape-close with focus return. Filter keys stopped natively (Base UI typeahead swallows them otherwise).
+- `plugins/BlockHandlePlugin.tsx` — grip is now `Menu.Trigger`; controlled Root + in-handle Portal (`container={menuRef}`) + right-anchored Positioner; actions run ops then close.
+- `plugins/SyncPlugin.tsx` — **fix (required by Done-when):** upsert every dirty top-level block each flush (text/insert/convert previously never synced; deletes + drag-moves already worked). Dropped the two `console.log`s, resolved the stale `@TODO`.
+- `plugins/SyncPlugin.spec.tsx` (new, 3 tests) — text edit, insert (order `a1`, map primed), delete; caught two real issues during dev (RichText initial paragraph needs `clear()`; insert dirties the sibling too).
+  **Verification:** frontend 135/135 (incl. 18 new); `pnpm typecheck/lint/test/build` + e2e 11/11 green (lint 0 errors, pre-existing warnings only; one new spec-harness warning fixed). Undo is one step by construction (single `editor.update` per op; history contract per P2.1).
+  **Decisions:** P4.2 row (trigger design, portal placement, filter fix, sync fix + kept reorder branch).
+  **Follow-ups:** P4.3 slash command (reuses `BlockMenu` + `TURN_INTO_TARGETS`); undo doesn't sync to DB (`history-merge` skip — pre-existing, note for P7.1).
 
 ### 2026-10-08 — agent — bugfix (user-reported: sidebar create + CORS)
 
@@ -571,6 +588,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P4.2 Menu content** — popover menu on the P4.1 `onOpenMenu` hook: Turn-into (generated from `BLOCK_TYPES`, current type indicated), Insert-below, Duplicate (new block ID + fractional position below), Delete. Hide/disable Turn-into + Duplicate for child-page blocks. Keyboard nav, type-ahead filter, Escape closes + restores focus. Single undo step each; verify DB persistence.
-- Gotchas: popover must portal inside the handle root or join `isOnMenu`, or the handle hides while open; reuse `convertBlock` (top-level calls only); duplicate mints a fresh block ID via `createBlockId`; child-page delete follows §3.1 archive lifecycle (already in SyncPlugin — deleting the block archives); dev stack running (postgres host 7100, server :3000, app :1338).
-- Working tree has uncommitted bugfix work — commit `fix(server): tolerate legacy positions on create, reflect CORS origin` (never push).
+- Start with **P4.3 Slash command (stretch)** — typing `/` on an empty block opens the same type picker filtered by registry `keywords`; shares `BlockMenu`/`TURN_INTO_TARGETS` (no duplicated type lists).
+- Gotchas: needs a cursor-anchored popover (not the handle anchor); only on empty blocks; Escape cancels + restores; dev stack running (postgres host 7100, server :3000, app :1338).
+- Working tree has uncommitted P4.2 work — commit `feat(editor): block menu content with sync fix (P4.2)` (never push).

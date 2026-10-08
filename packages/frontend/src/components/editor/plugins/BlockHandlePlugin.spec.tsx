@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Menu } from "@base-ui/react/menu";
 import {
   $createTextNode,
   $getNodeByKey,
@@ -317,11 +318,13 @@ describe("BlockHandleButtons", () => {
     const onInsertBelow = vi.fn();
     const onOpenMenu = vi.fn();
     render(
-      <BlockHandleButtons
-        blockKey="k1"
-        onInsertBelow={onInsertBelow}
-        onOpenMenu={onOpenMenu}
-      />,
+      <Menu.Root>
+        <BlockHandleButtons
+          blockKey="k1"
+          onInsertBelow={onInsertBelow}
+          onOpenMenu={onOpenMenu}
+        />
+      </Menu.Root>,
     );
 
     await user.click(screen.getByRole("button", { name: "Insert block below" }));
@@ -335,11 +338,13 @@ describe("BlockHandleButtons", () => {
     const onInsertBelow = vi.fn();
     const onOpenMenu = vi.fn();
     render(
-      <BlockHandleButtons
-        blockKey={null}
-        onInsertBelow={onInsertBelow}
-        onOpenMenu={onOpenMenu}
-      />,
+      <Menu.Root>
+        <BlockHandleButtons
+          blockKey={null}
+          onInsertBelow={onInsertBelow}
+          onOpenMenu={onOpenMenu}
+        />
+      </Menu.Root>,
     );
 
     await user.click(screen.getByRole("button", { name: "Insert block below" }));
