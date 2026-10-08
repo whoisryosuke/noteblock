@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { HEADING, registerMarkdownShortcuts } from "@lexical/markdown";
+import { HEADING, QUOTE, registerMarkdownShortcuts } from "@lexical/markdown";
 
 /**
- * Markdown shortcuts for the block types implemented so far. Only HEADING
- * for now (`# `, `## ` → our H1/H2 via the replace config; `###`+ downgrades
- * to H2 in `headingNodeConfig`). QUOTE/CODE join this list in P2.3/P2.5.
+ * Markdown shortcuts for the block types implemented so far: HEADING
+ * (`# `, `## `) and QUOTE (`> `) create our nodes via the replace configs.
+ * CODE joins this list in P2.5.
  */
-const ENABLED_TRANSFORMERS = [HEADING];
+const ENABLED_TRANSFORMERS = [HEADING, QUOTE];
 
 export default function MarkdownPlugin() {
   const [editor] = useLexicalComposerContext();

@@ -22,6 +22,10 @@ import {
   CustomHeading2Node,
   headingNodeConfig,
 } from "./nodes/HeadingNode";
+import {
+  CustomQuoteNode,
+  quoteNodeConfig,
+} from "./nodes/QuoteNode";
 import { css } from "../../../styled-system/css";
 
 const containerStyle = css({
@@ -66,11 +70,20 @@ const heading2Style = css({
   color: "gray.12",
 });
 
+const quoteStyle = css({
+  borderLeftWidth: "2px",
+  borderLeftStyle: "solid",
+  borderLeftColor: "gray.7",
+  pl: 3,
+  color: "gray.11",
+});
+
 const theme = {
   heading: {
     h1: heading1Style,
     h2: heading2Style,
   },
+  quote: quoteStyle,
 };
 
 // Catch any errors that occur during Lexical updates and log them
@@ -108,6 +121,8 @@ function Editor({ pageId }: EditorProps) {
       CustomHeading1Node,
       CustomHeading2Node,
       headingNodeConfig,
+      CustomQuoteNode,
+      quoteNodeConfig,
     ],
   };
 

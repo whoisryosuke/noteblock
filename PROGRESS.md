@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P2.2 done)_
+**Last updated:** _2026-10-08 by agent (P2.3 done)_
 **Current phase:** Phase 2 — Block nodes
-**Current task:** P2.3 (next)
+**Current task:** P2.4 (next)
 
 ---
 
@@ -67,7 +67,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 - [x] **P2.1** Node base & ID preservation utility
 - [x] **P2.2** `HeadingNode` (H1, H2)
-- [ ] **P2.3** `QuoteNode`
+- [x] **P2.3** `QuoteNode`
 - [ ] **P2.4** `CalloutNode`
 - [ ] **P2.5** `CodeNode`
 - [ ] **P2.6** `ChildPageNode`
@@ -173,6 +173,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P2.1 | Conversion matrix covers paragraph + 2 fixtures; single-update proven by update-listener counting | Real H1/H2/quote/callout/code nodes don't exist yet (P2.2–P2.5), so "every pair" is proven on the mechanism (9 pairs incl. identity) — P2.7 extends the matrix to all real node pairs. No `@lexical/history` dep added: 1 update ⇒ 1 history entry is framework contract; listener count asserts exactly 1. |
 | 2026-10-08 | P2.2 | Two classes (`CustomHeading1Node/H2`, one file) + single dispatching `replace` config; no `withKlass`; h3+ downgrades to H2 | Registration is keyed by replaced type — two configs would overwrite each other. `withKlass` can't cover two classes (and nothing subscribes to stock `HeadingNode`, verified in our src). Downgrade keeps pasted/markdown h3+ content persistent instead of crashing on an unregistered type. |
 | 2026-10-08 | P2.2 | `@lexical/markdown@0.49.0` added (exact); local `MarkdownPlugin` registers only `HEADING` | Shortcuts are an explicit Done-when bullet with no in-repo facility. Stock plugin component would drag in `@lexical/extension` too — direct `registerMarkdownShortcuts` needs just markdown. QUOTE/CODE transformers join in P2.3/P2.5. Styling via `theme.heading` Panda classes (semantic tokens, light/dark-safe). |
+| 2026-10-08 | P2.3 | `CustomQuoteNode` (single class, `withKlass` SET) + `QUOTE` transformer | One class covers all cases so the withKlass contract holds — stock QuoteNode transforms/listeners inherit properly. Styling: left-border + padding + gray.11 via Panda tokens. No new deps (reuses P2.2's markdown package). |
 
 ---
 
@@ -248,6 +249,19 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P2.3
+
+**Goal:** Quote block with replace wiring, `> ` shortcut, styling, tests.
+**Outcome:** done.
+**Changes:**
+
+- `frontend/.../nodes/QuoteNode.ts` (new) — `CustomQuoteNode` + `quoteNodeConfig` (single class, `withKlass` set so stock transforms/listeners inherit).
+- `frontend/.../nodes/QuoteNode.spec.ts` (new, 5 tests) — replace, round-trip, `> ` transformer, registry maps, real paragraph→quote conversion.
+- `MarkdownPlugin` — `QUOTE` joins `HEADING`; `theme.quote` Panda styling; quote registered in `Editor`, serialization map, hydration allowlist.
+  **Verification:** frontend 27/27; `pnpm typecheck/lint/test/build` green. No new deps, no rebuild needed.
+  **Decisions:** P2.3 row (single-class withKlass).
+  **Follow-ups:** P2.4 Callout (custom ElementNode + variant control).
 
 ### 2026-10-08 — agent — P2.2
 
@@ -383,6 +397,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P2.3 `QuoteNode`** — same recipe as P2.2 (extend stock `QuoteNode`, replace config, `> ` transformer joins `MarkdownPlugin`, Panda styling, round-trip spec).
-- Gotchas: check stock `QuoteNode` importJSON/exportJSON shape in installed `@lexical/rich-text`; extend the P2.1 conversion matrix with a real quote pair in P2.7 (not now). Dev stack running; e2e DB `notesdb_test`.
-- Working tree has uncommitted P2.2 work — commit `feat(editor): heading H1/H2 nodes with shortcuts (P2.2)` (never push).
+- Start with **P2.4 `CalloutNode`** — custom `ElementNode` with variant (`info|tip|warning|danger`) + optional emoji, visually distinct from Quote, variant/emoji control, creation path, round-trip + persistence tests.
+- Gotchas: no stock base — extend `ElementNode` directly with full import/export/DOM methods; inline content model like paragraphs; variant colors from semantic tokens (light/dark). Dev stack running; e2e DB `notesdb_test`.
+- Working tree has uncommitted P2.3 work — commit `feat(editor): quote node with shortcut (P2.3)` (never push).
