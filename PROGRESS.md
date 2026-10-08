@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P3.2 done)_
+**Last updated:** _2026-10-08 by agent (P3.3 done)_
 **Current phase:** Phase 3 — Sidebar & page hierarchy UI
-**Current task:** P3.3 (next)
+**Current task:** P3.4 (next)
 
 ---
 
@@ -77,7 +77,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 - [x] **P3.1** Page tree data layer
 - [x] **P3.2** `PageIcon` & `EmojiPicker`
-- [ ] **P3.3** Sidebar tree
+- [x] **P3.3** Sidebar tree
 - [ ] **P3.4** Page header
 - [ ] **P3.5** Page actions & archive UX
 
@@ -180,6 +180,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P2.7 | Hydration set derived from the shared registry; 6×6 real-node conversion matrix; no JSON migration needed | `KNOWN_LEXICAL_TYPES` = registry kinds → lexical types (replacing the hand list; grows with the registry). Fixture block classes replaced by real nodes (43 conversion tests). Stored dev JSON already matches current shape (`blockId` present; missing ids get minted). Drag/reorder is type-agnostic by construction — manual all-types script covers it. |
 | 2026-10-08 | P3.1 | TanStack Query v5 (`@tanstack/react-query`, React 19 compatible) + `hooks/usePages.ts` + `lib/queryClient.ts`; page bus retired | Hooks: tree/children(lazy)/detail + create/rename/icon/archive/restore mutations with snapshot-rollback optimistic updates; cache keyed by shape (`detail` vs arrays). `ChildPageBlock` now reads `usePageDetail` — sidebar mutations update embedded cards via the shared cache, replacing the interim bus (deleted). Service layer moved to shared DTOs + new endpoints. Tests need jsdom + Testing Library (added as devDeps per P0.3 provision). |
 | 2026-10-08 | P3.2 | `PageIcon` + `EmojiPicker` (Base UI Popover + `emoji-picker-react`, lazy) in `components/page/` | Chose emoji-picker-react (single dep, native style, search/categories/recents/tones built in, Theme enum). Stock plugin component would drag `@lexical/extension` — direct `registerMarkdownShortcuts`-style usage avoided; here direct `Popover` parts used (verified `render`-less button API from installed d.ts). epr default-exports the picker (lazy() directly). Placed in frontend, not design-system: design pkg has no test/lint/typecheck wiring for stateful third-party components. "Reflected everywhere" partially transfers to P3.3/P3.4 (no sidebar/header yet); `ChildPageBlock` wired to `PageIcon` now. |
+| 2026-10-08 | P3.3 | Sidebar rebuilt as a tree on P3.1 hooks (`SidebarPages` + `PageTreeRow`) | Notion behavior: icon↔chevron swap on row hover/focus-within/expanded via Panda nested selectors (no per-row state); toggle is a real button (keyboard/touch); childless rows render plain icons; `+` button hover/focus-visible + always-on for `(hover: none)` touch. Keyboard: arrows expand/collapse/navigate, Enter opens natively on links; Up/Down move between rows. Expanded set in versioned localStorage; create auto-expands + navigates. Router mocked in specs — real navigation covered by P7.1 flows. |
 
 ---
 
@@ -259,6 +260,18 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P3.3
+
+**Goal:** Sidebar tree with Notion behaviors + tests.
+**Outcome:** done (visual hover/touch polish left to manual scripts).
+**Changes:**
+
+- `Sidebar/modules/SidebarPages.tsx` — rewritten: `usePageTree` roots, `PageTreeRow` recursion with per-row `usePageChildren` (lazy), icon↔chevron swap, indent, active highlight, row `+` + bottom New page (both navigate on create), localStorage expanded state, arrow-key nav.
+- `Sidebar/modules/SidebarPages.spec.tsx` (new, 8 tests, mocked hooks + router) — render, no-toggle rule, expand/collapse + lazy fetch, persistence restore, child/root creation, auto-expand on create, keyboard, active highlight.
+  **Verification:** frontend 90/90 (incl. 8 new); `pnpm typecheck/lint/test/build` + e2e 10/10 green. No new deps, no rebuild.
+  **Decisions:** P3.3 row (CSS swap, touch query, keyboard scope, router mocks).
+  **Follow-ups:** P3.4 page header (title/icon editing + breadcrumbs); P3.5 actions/archive UX.
 
 ### 2026-10-08 — agent — P3.2
 
@@ -498,6 +511,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P3.3 Sidebar tree** — tree UI (icon+title rows, hover/focus toggle replacing icon, lazy children, indent, persisted expanded state, active highlight, row-hover `+`, root `+ New page`), keyboard nav (arrows/Enter), auto-expand on child create. Consumes P3.1 hooks + P3.2 components.
-- Gotchas: hover-only affordances need focus + touch alternatives (§3.7, P6.3 prep); expanded state in localStorage; creating a child auto-expands the parent; rows without children show no toggle; dev stack running.
-- Working tree has uncommitted P3.2 work — commit `feat(pages): PageIcon and EmojiPicker (P3.2)` (never push).
+- Start with **P3.4 Page header** — editable title + icon button above the editor, breadcrumbs for nested pages, debounced title save; edits update the sidebar instantly via the shared query cache.
+- Gotchas: reuse `usePageDetail` + rename/icon mutations; `EmojiPicker` trigger = icon button; breadcrumbs link to ancestors; dev stack running.
+- Working tree has uncommitted P3.3 work — commit `feat(sidebar): page tree with lazy children (P3.3)` (never push).
