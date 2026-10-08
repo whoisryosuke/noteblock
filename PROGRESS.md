@@ -69,7 +69,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 - [x] **P2.2** `HeadingNode` (H1, H2)
 - [x] **P2.3** `QuoteNode`
 - [x] **P2.4** `CalloutNode`
-- [ ] **P2.5** `CodeNode`
+- [x] **P2.5** `CodeNode`
 - [ ] **P2.6** `ChildPageNode`
 - [ ] **P2.7** Registration, hydration & sync for all types
 
@@ -175,6 +175,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P2.2 | `@lexical/markdown@0.49.0` added (exact); local `MarkdownPlugin` registers only `HEADING` | Shortcuts are an explicit Done-when bullet with no in-repo facility. Stock plugin component would drag in `@lexical/extension` too — direct `registerMarkdownShortcuts` needs just markdown. QUOTE/CODE transformers join in P2.3/P2.5. Styling via `theme.heading` Panda classes (semantic tokens, light/dark-safe). |
 | 2026-10-08 | P2.3 | `CustomQuoteNode` (single class, `withKlass` SET) + `QUOTE` transformer | One class covers all cases so the withKlass contract holds — stock QuoteNode transforms/listeners inherit properly. Styling: left-border + padding + gray.11 via Panda tokens. No new deps (reuses P2.2's markdown package). |
 | 2026-10-08 | P2.4 | `CustomCalloutNode extends ElementNode` (no stock base, no replace config) + variant toggle button + `CalloutTogglePlugin` | Styling via direct Panda classes (stock `createDOM` isn't inherited, unlike headings). Toggle cycles variants preserving emoji; emoji editing UI deferred to P2.4→P4.2 (block menu reuses P3.2's picker) — data path (field, setters, persistence) lands now. Transformer accepts `note` alias → info; export mirrors it. Module-level `dependencies` must sit below the class (TDZ). |
+| 2026-10-08 | P2.5 | `CustomCodeNode extends CodeNode` (code-core) + `CodeHighlightPlugin` (`registerCodeHighlighting` = highlight + Tab handlers); visual language selector deferred to P4.2 | 0.49 split code into core/prism; `@lexical/code` re-export verified working in browser AND node (no dep churn). Highlight theme via Panda semantic tokens. Selector UI needs reconciler-safe placement — same call as callout emoji: language model + fence capture + theme ship now; picker joins P4.2's per-block controls. Tab/Enter are stock behaviors wired by registration (manual script). |
 
 ---
 
@@ -204,6 +205,7 @@ _Add as features land. Used for P6.3 and P7.\*._
 - [ ] _Create nested page 3 levels deep → appears in sidebar, breadcrumbs, and parent document_
 - [ ] _Type `# ` → H1 and `## ` → H2 in the editor → styled distinctly → reload persists → convert paragraph→heading→undo keeps content_
 - [ ] _Type `> [!warning] ` → warning callout with tinted background → click its icon → variant cycles (light + dark); reload persists_
+- [ ] _Type ` ```ts ` + Enter → TypeScript code block with highlighting → Tab indents, Enter adds a line → reload persists (light + dark)_
 - [ ] _Change page icon → updates sidebar, header, child-page block_
 - [ ] _Convert paragraph → each block type → undo → content intact_
 - [ ] _Search by title and by body text → navigate to result_
@@ -251,6 +253,21 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P2.5
+
+**Goal:** Code block with highlighting, fence creation, language persistence, tests.
+**Outcome:** done (visual language picker deferred — see Decisions).
+**Changes:**
+
+- `frontend/.../nodes/CodeNode.ts` (new) — `CustomCodeNode` (language field, key-preserving clone, stamped JSON) + `codeNodeConfig` (`withKlass` set).
+- `frontend/.../plugins/CodeHighlightPlugin.tsx` (new) — `registerCodeHighlighting` (Prism tokenize + Tab/Shift+Tab handlers).
+- `frontend/.../nodes/CodeNode.spec.ts` (new, 7 tests) — replace, round-trip + language, ``` fence with language, setFormat noop, tokenizer normalization (bold→highlight, format 0), registry maps, real conversion.
+- Wiring: nodes (custom + stock `CodeHighlightNode`, required for highlight leaves) + `CODE` transformer + `theme.code/codeHighlight` Panda tokens; serialization map + hydration allowlist.
+- Deps: `@lexical/code@0.49.0` (verified working in browser + node; deprecated re-export reused, revisit on upgrade); images rebuilt.
+  **Verification:** frontend 40/40; `pnpm typecheck/lint/test/build` + e2e 10/10 green; stack re-verified. Keystroke Tab/Enter + visual highlight left as manual scripts.
+  **Decisions:** P2.5 row (package choice, selector deferral).
+  **Follow-ups:** P2.6 ChildPageNode (decorator; `SyncPlugin` must send `childPageId`); P4.2 language selector + callout emoji picker UI.
 
 ### 2026-10-08 — agent — P2.4
 
@@ -413,6 +430,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P2.5 `CodeNode`** — custom node extending `@lexical/code`'s `CodeNode` (check if installed; add `0.49.0` exact if not), language selector, highlight registration, Tab/Enter semantics, ``` shortcut, round-trip + persistence tests.
-- Gotchas: code highlighting setup differs by version — read installed `@lexical/code` sources; no inline formatting inside code; theme needs `code` classes for light/dark.
-- Working tree has uncommitted P2.4 work — commit `feat(editor): callout node with variants (P2.4)` (never push).
+- Start with **P2.6 `ChildPageNode`** — decorator (non-editable, atomic) block with `childPageId` JSON, icon + title link, live updates via query cache, drag-reorder compat. Check `DecoratorNode` API in installed Lexical; co-located spec.
+- Gotchas: decorator rendering needs the React wrapper (verify how `@lexical/react` mounts decorators); `SyncPlugin` must send top-level `childPageId` for these nodes (P1.4 contract); hydration allowlist already includes `custom-child-page`; deleting follows §3.1 (server handles).
+- Working tree has uncommitted P2.5 work — commit `feat(editor): code node with highlighting (P2.5)` (never push).

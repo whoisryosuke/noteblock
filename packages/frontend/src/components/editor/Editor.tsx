@@ -14,6 +14,7 @@ import SyncPlugin from "./plugins/SyncPlugin";
 import HydratePlugin from "./plugins/HydratePlugin";
 import MarkdownPlugin from "./plugins/MarkdownPlugin";
 import CalloutTogglePlugin from "./plugins/CalloutTogglePlugin";
+import CodeHighlightPlugin from "./plugins/CodeHighlightPlugin";
 import {
   CustomParagraphNode,
   paragraphNodeConfig,
@@ -28,6 +29,11 @@ import {
   quoteNodeConfig,
 } from "./nodes/QuoteNode";
 import { CustomCalloutNode } from "./nodes/CalloutNode";
+import { CodeHighlightNode } from "@lexical/code";
+import {
+  CustomCodeNode,
+  codeNodeConfig,
+} from "./nodes/CodeNode";
 import { css } from "../../../styled-system/css";
 
 const containerStyle = css({
@@ -80,12 +86,43 @@ const quoteStyle = css({
   color: "gray.11",
 });
 
+const codeStyle = css({
+  display: "block",
+  fontFamily: "mono",
+  fontSize: 2,
+  backgroundColor: "gray.3",
+  color: "gray.12",
+  borderRadius: 3,
+  p: 3,
+  overflowX: "auto",
+});
+
+const codeHighlightTheme: Record<string, string> = {
+  atrule: css({ color: "teal.11" }),
+  boolean: css({ color: "orange.11" }),
+  builtin: css({ color: "teal.11" }),
+  "class-name": css({ color: "teal.11" }),
+  comment: css({ color: "gray.9" }),
+  function: css({ color: "violet.11" }),
+  keyword: css({ color: "blue.11" }),
+  number: css({ color: "orange.11" }),
+  operator: css({ color: "gray.11" }),
+  property: css({ color: "teal.11" }),
+  punctuation: css({ color: "gray.10" }),
+  regex: css({ color: "red.11" }),
+  selector: css({ color: "green.11" }),
+  string: css({ color: "green.11" }),
+  tag: css({ color: "red.11" }),
+};
+
 const theme = {
   heading: {
     h1: heading1Style,
     h2: heading2Style,
   },
   quote: quoteStyle,
+  code: codeStyle,
+  codeHighlight: codeHighlightTheme,
 };
 
 // Catch any errors that occur during Lexical updates and log them
@@ -126,6 +163,9 @@ function Editor({ pageId }: EditorProps) {
       CustomQuoteNode,
       quoteNodeConfig,
       CustomCalloutNode,
+      CustomCodeNode,
+      CodeHighlightNode,
+      codeNodeConfig,
     ],
   };
 
@@ -145,6 +185,7 @@ function Editor({ pageId }: EditorProps) {
         <AutoFocusPlugin />
         <MarkdownPlugin />
         <CalloutTogglePlugin />
+        <CodeHighlightPlugin />
         <HydratePlugin pageId={pageId} orderMapRef={orderMapRef} />
         <SyncPlugin pageId={pageId} orderMapRef={orderMapRef} />
 

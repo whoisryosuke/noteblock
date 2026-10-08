@@ -34,6 +34,9 @@ importers:
       '@fontsource/ibm-plex-mono':
         specifier: ^5.2.7
         version: 5.3.0
+      '@lexical/code':
+        specifier: 0.49.0
+        version: 0.49.0(typescript@6.0.2)
       '@lexical/markdown':
         specifier: 0.49.0
         version: 0.49.0(typescript@6.0.2)
@@ -1788,6 +1791,36 @@ packages:
       '@lexical/html': 0.49.0(typescript@6.0.2)
       '@lexical/internal': 0.49.0(typescript@6.0.2)
       '@lexical/utils': 0.49.0(typescript@6.0.2)
+      lexical: 0.49.0(typescript@6.0.2)
+      typescript: 6.0.2
+    dev: false
+
+  /@lexical/code-prism@0.49.0(typescript@6.0.2):
+    resolution: {integrity: sha512-Lg3q9bk/jt8CzMzAhvNCQvBZayICSx6hi6coVj353j3uokK4ABxTBItGOgumGgQibj3gIuYljJxRkn5XvoXWMQ==}
+    peerDependencies:
+      typescript: '>=5.2'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+    dependencies:
+      '@lexical/code-core': 0.49.0(typescript@6.0.2)
+      '@lexical/extension': 0.49.0(typescript@6.0.2)
+      lexical: 0.49.0(typescript@6.0.2)
+      prismjs: 1.30.0
+      typescript: 6.0.2
+    dev: false
+
+  /@lexical/code@0.49.0(typescript@6.0.2):
+    resolution: {integrity: sha512-beNU4j/95nqjIW91HLvV63mIjXMf3qEKe6qppU9bDEfp2L8ovBZeAjicDbIaCVZoOJSmOMd55ijl5h1jdFty1w==}
+    peerDependencies:
+      typescript: '>=5.2'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+    dependencies:
+      '@lexical/code-core': 0.49.0(typescript@6.0.2)
+      '@lexical/code-prism': 0.49.0(typescript@6.0.2)
+      '@lexical/extension': 0.49.0(typescript@6.0.2)
       lexical: 0.49.0(typescript@6.0.2)
       typescript: 6.0.2
     dev: false
@@ -8225,6 +8258,11 @@ packages:
       - magicast
       - react
       - react-dom
+
+  /prismjs@1.30.0:
+    resolution: {integrity: sha512-DEvV2ZF2r2/63V+tK8hQvrR2ZGn10srHbXviTlcv7Kpzw8jWiNTqbVgjO3IY8RxrrOUF8VPMQQFysYYYv0YZxw==}
+    engines: {node: '>=6'}
+    dev: false
 
   /proper-lockfile@4.1.2:
     resolution: {integrity: sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA==}

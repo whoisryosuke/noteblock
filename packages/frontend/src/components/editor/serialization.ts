@@ -10,6 +10,7 @@ const LEXICAL_TO_BLOCK_TYPE: Record<string, BlockType> = {
   "custom-heading-2": "HEADING_2",
   "custom-quote": "QUOTE",
   "custom-callout": "CALLOUT",
+  "custom-code": "CODE",
 };
 
 const BLOCK_TYPE_TO_LEXICAL: Record<BlockType, string> = {

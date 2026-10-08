@@ -21,6 +21,7 @@ const KNOWN_LEXICAL_TYPES = new Set([
   "custom-heading-2",
   "custom-quote",
   "custom-callout",
+  "custom-code",
 ]);
 
 type BlockContent = {
