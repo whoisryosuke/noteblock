@@ -1,9 +1,6 @@
-import React from "react";
 import SidebarPages from "./modules/SidebarPages";
 
-type Props = {};
-
-const SidebarContent = (props: Props) => {
+const SidebarContent = () => {
   return (
     <div>
       <SidebarPages />

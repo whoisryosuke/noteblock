@@ -1,4 +1,3 @@
-import React from "react";
 import Heading from "../../components/ui/Typography/Heading";
 import PageContent from "./PageContent";
 

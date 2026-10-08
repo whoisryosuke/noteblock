@@ -21,6 +21,11 @@ export class BlockController {
     return this.blocksService.blocks(query);
   }
 
+  @Get('page/:pageId')
+  async findByPage(@Param('pageId') pageId: string) {
+    return this.blocksService.blocksByPage(pageId);
+  }
+
   @Get(':id')
   async findOne(@Param('id') id: string) {
     // Wraps the ID into the format Prisma expects for unique lookups
@@ -48,13 +53,10 @@ export class BlockController {
     return this.blocksService.deleteBlock({ id });
   }
 
-  @Get('page/:pageId')
-  async findByPage(@Param('pageId') pageId: string) {
-    return this.blocksService.blocksByPage(pageId);
-  }
-
   @Post('upsert')
-  async upsert(@Body() createBlockDto: Prisma.BlockCreateInput & { id: string }) {
+  async upsert(
+    @Body() createBlockDto: Prisma.BlockCreateInput & { id: string },
+  ) {
     return this.blocksService.upsertBlock(createBlockDto);
   }
 }

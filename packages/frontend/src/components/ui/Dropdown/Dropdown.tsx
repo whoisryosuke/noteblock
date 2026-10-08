@@ -5,7 +5,6 @@ import {
   BiCaretUp,
   BiCheck,
   BiChevronDown,
-  BiChevronDownCircle,
 } from "react-icons/bi";
 import { sva } from "../../../../styled-system/css";
 import { Stack } from "../../../../styled-system/jsx";
@@ -197,11 +196,11 @@ type DropdownItem = { label: string; value: string; icon?: React.ReactElement };
 type DropdownItems = DropdownItem[];
 
 type Props = {
-  value: SelectRootProps<String, boolean>["value"];
+  value: SelectRootProps<string, false>["value"];
   name?: string;
   placeholder: string;
   items: DropdownItems;
-  onChange: SelectRootProps<String, boolean>["onValueChange"];
+  onChange: SelectRootProps<string, false>["onValueChange"];
 };
 
 const Dropdown = ({ placeholder, name, items, value, onChange }: Props) => {

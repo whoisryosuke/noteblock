@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P0.1 done)_
+**Last updated:** _2026-10-08 by agent (P0.2 done)_
 **Current phase:** Phase 0 — Audit & baseline
-**Current task:** P0.2 (next)
+**Current task:** P0.3 (next)
 
 ---
 
@@ -24,22 +24,27 @@
 
 ## Verify Commands
 
-_Filled in during P0.2. The agent runs these before marking any task done._
+_Run from the repo root. Verified green on 2026-10-08 unless noted._
 
 ```bash
-# install
-pnpm install
-# typecheck
-# lint
-# test
-# build
-# dev environment
-# docker compose up -d
+pnpm install          # deps + postinstall hooks (panda codegen, prisma generate)
+pnpm db:generate      # regen Prisma client → packages/shared/src/generated/prisma (also runs on postinstall)
+pnpm typecheck        # pnpm -r --if-present typecheck → server `tsc --noEmit`, frontend `tsc -b`
+pnpm lint             # pnpm -r --if-present lint → server eslint, frontend oxlint (warnings only, 0 errors)
+pnpm test             # pnpm -r --if-present test → server jest 8/8 pass (frontend/shared/design have no runner yet — P0.3)
+pnpm build            # pnpm -r --if-present build → server `nest build`, frontend `tsc -b && vite build`
+docker compose config # validate compose files incl. override (passes)
+docker compose up -d  # boot postgres (host 7100→container 5432) + server (:3000) + app (:1338) — verified 2026-10-08
 ```
+
+Verified live 2026-10-08: `postgres` healthy; `GET localhost:3000/` → greeting; `GET localhost:3000/pages` → 4 pre-existing rows (Aug volume, schema already migrated); `GET localhost:1338/` → 200. Stack left running.
 
 Known pre-existing failures (do not fix unless a task requires it):
 
-- _none recorded_
+Known pre-existing failures (do not fix unless a task requires it):
+
+- Host port 5432 is occupied by an unrelated project (`social-media-queue-db-1`); noteblock postgres is therefore mapped to **host 7100 → container 5432** (see Decisions). Host-side `DATABASE_URL` uses `localhost:7100` (`packages/server/.env`, gitignored; `.env.example` updated to match). In-container `DATABASE_URL` still uses `postgres:5432` (unchanged).
+- Lint warnings (exit 0, left as-is): oxlint `only-export-components` in the 3 TanStack Router route files (required pattern), `refs` access in `Editor.tsx` (guarded by `loaded` state), `exhaustive-deps` in `SyncPlugin.tsx` (see Backlog), `{icon && icon}` in `Dropdown.tsx`; eslint `no-unsafe-argument(any)` in the 3 `findAll` controllers + `no-floating-promises` in `server/src/main.ts`.
 
 ---
 
@@ -48,7 +53,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 ### Phase 0 — Audit & baseline
 
 - [x] **P0.1** Repo audit
-- [ ] **P0.2** Green baseline
+- [x] **P0.2** Green baseline
 - [ ] **P0.3** Test scaffolding
 
 ### Phase 1 — Data model & page hierarchy
@@ -110,7 +115,7 @@ _Concrete paths and facts only — no speculation. Audited 2026-10-08._
 | Topic                                               | Finding |
 | --------------------------------------------------- | ------- |
 | Package names / paths                               | Root `your-app-monorepo` (private). Workspaces `packages/*` only (`pnpm-workspace.yaml` lists `apps/*` too but no `apps/` dir exists): `server` (`packages/server`), `frontend` (`packages/frontend`), `shared` (`packages/shared`), `design` (`packages/design`). |
-| Root scripts                                        | `package.json` has only `start:design` (`pnpm --filter design watch`), `start:server` (`pnpm --filter server start`), `start:app` (`pnpm --filter frontend dev`). No root `dev/build/typecheck/lint/test` — P0.2 must add them. |
+| Root scripts                                        | Root now has `dev` (parallel `frontend dev` + `server start:dev`), `build`/`typecheck`/`lint`/`test` (each `pnpm -r --if-present …`), `db:generate` (→ `server db:generate`), plus existing `start:*`. `server` gained `typecheck` (`tsc --noEmit`) and non-mutating `lint` (`lint:fix` = old `--fix` behavior); `frontend` gained `typecheck` (`tsc -b`). |
 | DB provider                                         | **Postgres.** `datasource db { provider = "postgresql" }` (`packages/server/prisma/schema.prisma:7-9`); `docker-compose.yml` runs `postgres:16` (`notesdb`, user/pass `app`). `PrismaService` uses `@prisma/adapter-pg` with `DATABASE_URL` (`packages/server/src/prisma/prisma.service.ts`). So PLAN §3.6 Postgres FTS plan stands. |
 | Prisma schema location                              | `packages/server/prisma/schema.prisma`; config `packages/server/prisma.config.ts`; migrations in `packages/server/prisma/migrations/` (`20260817210731_init`, `20260817213504_optional_folder`). Generated client output to `packages/shared/src/generated/prisma` (checked in). |
 | Key models (Page, Block, …)                         | `Folder { id, title, pages, createdAt }`; `Page { id, title, blocks, createdAt, updatedAt, folderId? → Folder? onDelete Cascade }` — **no** `parentId/iconType/iconValue/archivedAt/position`. `Block { id, pageId→Page Cascade, parentId? self-relation onDelete SetNull, type: BlockType, content: Json, order: String, searchableText: String?, createdAt, updatedAt }` — **no** `childPageId/text`. `BlockType` enum: `PARAGRAPH, LIST, TODO, IMAGE, VIDEO, BOOKMARK, CALLOUT, QUOTE`. `Page.folderId` was NOT NULL in init migration, made optional by `20260817213504_optional_folder`. |
@@ -124,7 +129,7 @@ _Concrete paths and facts only — no speculation. Audited 2026-10-08._
 | Router / route files                                | TanStack Router (`@tanstack/react-router@^1.170.31`, plugin in `vite.config.ts`). Routes: `src/routes/__root.tsx` (wraps `layouts/Layout.tsx` → `AppWrapper theme="dark"` + `TopBar` + `Content`), `src/routes/index.tsx`, `src/routes/page/$pageId.tsx` → `screens/Page/PageScreen.tsx` → `PageContent.tsx` → `Editor`. Generated `src/routeTree.gen.ts`. Unused Vite template `src/App.tsx` still present. |
 | Data fetching library                               | Hand-rolled `fetch` wrappers: `src/services/api/{page,block,shared}.ts` + `src/constants/api.ts`. No TanStack Query installed. `jotai@^2.20.2` is a dep but **unused** (zero imports). `handleResponse` throws on non-OK. Confirmed bugs: `page.ts:32 findOne` fetches `${API_BASE_URL}/${id}` (missing `pages/`); `constants/api.ts:1` hardcodes `http://localhost:3000/` (ignores `API_URL` env from compose); `block.controller.ts:24-53` `@Get(':id')` before `@Get('page/:pageId')` shadows the latter; `Editor.tsx:32` hardcoded `background:"deepskyblue"`. |
 | Test runners                                        | `server`: Jest 30 (`package.json:65-81`, `rootDir: src`, `testRegex: .*\.spec\.ts$`, specs for app/page/block/folder/prisma) + `test/jest-e2e.json` supertest e2e. `frontend`/`shared`/`design`: **no test runner** (no vitest/jest, no `*.spec/test.ts` files). `frontend` lint is `oxlint` (`.oxlintrc.json`); `server` is eslint+prettier. |
-| Docker services                                     | `docker-compose.yml`: `postgres:16` (5432), `server` (Dockerfile target `server`, 3000), `app` (Dockerfile target `app`, `serve -s dist`, 5173→1338 host). `docker-compose.override.yml` (dev): server target `dev` + mounts `server/src,shared/src`; app target `dev` (`pnpm --filter frontend dev --host`, 1338), `API_URL=http://server:3000/`, mounts `frontend/src,public,shared/src,design/src`; **bug:** `env_file: ./packages/app/.env` (no `packages/app` exists; `required:false` so non-fatal). No Dockerfiles at repo root; per-package Dockerfiles (`packages/{server,frontend}/Dockerfile`). |
+| Docker services                                     | `docker-compose.yml`: `postgres:16` (**host 7100 → container 5432**, remapped per user — host 5432 belongs to another project), `server` (Dockerfile target `server`, 3000, in-container `DATABASE_URL` via `postgres:5432`), `app` (Dockerfile target `app`, `serve -s dist`, 5173→1338 host). `docker-compose.override.yml` (dev): server target `dev` + mounts `server/src,shared/src`; app target `dev` (`pnpm --filter frontend dev --host`, 1338), `VITE_API_URL=http://localhost:3000/`, `env_file: ./packages/frontend/.env` (`required:false`), mounts `frontend/src,public,shared/src,design/src`. Host-side DB URL uses `localhost:7100` (`packages/server/.env`, gitignored). No Dockerfiles at repo root; per-package Dockerfiles (`packages/{server,frontend}/Dockerfile`). |
 
 ---
 
@@ -139,6 +144,13 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P0.1 | D3: Prisma `BlockType` enum — **Migrate: add `HEADING_1/HEADING_2/CODE/CHILD_PAGE`, retain existing values**                       | `BlockType` (`PARAGRAPH,LIST,TODO,IMAGE,VIDEO,BOOKMARK,CALLOUT,QUOTE`) mismatches planned `BlockKind` registry (`paragraph,heading1,heading2,callout,quote,code,child_page`). Additive enum migration in P1.1 is non-destructive; removing `LIST/TODO/…` now would orphan existing rows. Keep unused variants dormant; registry maps only v1 kinds. |
 | 2026-10-08 | P0.1 | D4: `Block.searchableText` vs `Block.text` — **Keep column name `searchableText`, use as the FTS text projection**                | `searchableText String?` already exists with TODO comment; renaming to `text` is pure churn (migration + generated client + all readers) with no functional gain. P1.2 helper `extractPlainText` writes to `searchableText`; P5.1 builds `tsvector`/trigram indexes on it. Document alias in schema comment. |
 | 2026-10-08 | P0.1 | D5: Data fetching — **Adopt TanStack Query; fetch wrappers become the queryFns, jotai stays unused**                              | Tree (`usePageTree/usePageChildren`), editor↔sidebar cache sharing, search debounce, and optimistic rename/icon/create all need cache invalidation — hand-rolled fetch + `useState/refresh-counter` (`SidebarPages.tsx:13,29`) can't do it cleanly. `jotai` is installed but has zero imports; standardizing on fetch+jotai would mean hand-building a cache. New dep justified; wrap `pagesService/blocksService` as queryFns in P3.1. |
+| 2026-10-08 | P0.2 | Root scripts: `dev` (parallel frontend dev + server start:dev), `build`/`typecheck`/`lint`/`test` via `pnpm -r --if-present`, plus `db:generate` passthrough | `pnpm -r` runs in dependency order and skips packages without the script; README already told users to run `pnpm db:generate` but no such root script existed. Added minimal `typecheck` scripts to `server` (`tsc --noEmit`) and `frontend` (`tsc -b`); `shared`/`design` have none yet (P0.3/P1.2). |
+| 2026-10-08 | P0.2 | `server` `lint` is now non-mutating; fixer moved to `lint:fix` | Old `lint` ran `eslint --fix`, so every verify pass could dirty the tree. Ran `lint:fix` once to clear 8 pre-existing prettier errors (`app.module.ts`, `block.controller.ts` upsert line). |
+| 2026-10-08 | P0.2 | Jest: added `moduleNameMapper ^src/ → <rootDir>/` to `server` jest config | Source imports `src/prisma/prisma.service` (works via nest `baseUrl`), but jest `rootDir: src` had no mapping — all 6 service/controller suites failed to load. One-line test-infra fix, no source behavior change. |
+| 2026-10-08 | P0.2 | Scaffold specs repaired with mocked deps; `app.controller.spec` expectation updated | Controller/service specs never provided constructor deps (scaffold rot). Services get `{ provide: PrismaService, useValue: {} }`, controllers a mocked service. `getHello()` returns `"It's note block time"`, not the scaffold `"Hello World!"` — spec now asserts the real string. |
+| 2026-10-08 | P0.2 | Fixed ~45 pre-existing frontend `tsc` errors for a green baseline | `frontend` had `noUnusedLocals` violations everywhere (unused `React` imports under `react-jsx`, unused `props`), an untyped `menuRef` (`contains` on `never`), a template-string `Link to` (now typed `to="/page/$pageId" params`), and `SelectRootProps<string, boolean>` (now `<string, false>` per installed Base UI types — component is single-select). Required because `build` runs `tsc -b`. No behavior change intended. |
+| 2026-10-08 | P0.2 | Compose override: `API_URL` → `VITE_API_URL: http://localhost:3000/`; `env_file` → `./packages/frontend/.env`; `constants/api.ts` reads `VITE_API_URL` (fallback `API_URL`, then localhost) with trailing-slash normalization | PLAN fix P0.2: Vite only exposes `VITE_*` to client code, and the browser cannot resolve the in-docker hostname `server` — value had to be `localhost` to preserve today's working behavior. `findOne` now uses `API_ENDPOINT_URL` (`…/pages/:id`); block `page/:pageId` route declared before `:id`; drag target line uses `blue.9` token. |
+| 2026-10-08 | P0.2 | Postgres host port remapped `5432` → **`7100`** (`docker-compose.yml` only; container port unchanged) | Per user request: host 5432 is held by another project's postgres. Server's in-container `DATABASE_URL` (`postgres:5432`) untouched. Host-side `.env`/`.env.example` updated to `localhost:7100`. Verified `docker compose up -d`: postgres healthy, server + app respond, `/pages` round-trips through the DB. |
 
 ---
 
@@ -157,6 +169,7 @@ _Remove an entry once resolved (note the resolution in the session log)._
 _Out-of-scope ideas and tech debt discovered along the way. Do not implement without approval._
 
 - [ ] _example: Extract `useDebouncedCallback` into shared — noticed duplicated in 3 places (P3.4)_
+- [ ] `SyncPlugin` `exhaustive-deps` warning + suspected dead dirty-text upsert path (upserts only fire for the one detected moved block) — revisit in P1.4
 
 ---
 
@@ -194,6 +207,37 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 ### Entries
 
+### 2026-10-08 — agent — P0.2
+
+**Goal:** Green baseline: root scripts, 4 known-bug fixes, verified typecheck/lint/test/build.
+**Outcome:** done (with one environment-blocked item logged, not fixed).
+**Changes:**
+
+- `package.json` — added root `dev/build/typecheck/lint/test` (delegating via `pnpm -r --if-present`) + `db:generate`.
+- `packages/server/package.json` — added `typecheck` (`tsc --noEmit`), split mutating `lint --fix` into `lint` (check) + `lint:fix`; added jest `moduleNameMapper ^src/`.
+- `packages/frontend/package.json` — added `typecheck` (`tsc -b`).
+- `frontend/src/services/api/page.ts` — `findOne` now hits `${API_ENDPOINT_URL}/${id}` (`…/pages/:id`).
+- `frontend/src/constants/api.ts` — env-aware base URL (`VITE_API_URL` → `API_URL` → localhost fallback, trailing-slash normalized).
+- `server/src/block/block.controller.ts` — `GET page/:pageId` declared before `GET :id`.
+- `frontend/src/components/editor/Editor.tsx` — drag target line `deepskyblue` → `blue.9` token; typed `menuRef`; dropped unused `LexicalEditor` import.
+- `docker-compose.override.yml` — `API_URL` → `VITE_API_URL: http://localhost:3000/`; `env_file` → `./packages/frontend/.env`.
+- ~20 frontend files — removed unused imports/params (`noUnusedLocals`), typed `Link params`, `SelectRootProps<string, false>`; 6 server specs — mocked DI deps, fixed stale greeting assertion.
+  **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
+  **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
+  **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P0.2 port remap + live boot
+
+**Goal:** Remap postgres host port to 7100 per user; verify `docker compose up -d` end to end.
+**Outcome:** done.
+**Changes:**
+
+- `docker-compose.yml` — `postgres` ports `"5432:5432"` → `"7100:5432"` (container side unchanged).
+- `packages/server/.env` (gitignored, not committed) + `.env.example` — host `DATABASE_URL` now `localhost:7100`.
+  **Verification:** `docker compose up -d` → all 3 containers `Started`, postgres `Healthy`; `GET localhost:3000/` → greeting; `GET localhost:3000/pages` → 4 rows (pre-existing Aug data — proves server↔DB wiring); `GET localhost:1338/` → 200. Stack left running.
+  **Decisions:** port-remap row in Decisions table.
+  **Follow-ups:** none — P0.2 fully green including live boot.
+
 ### 2026-10-08 — agent — P0.1
 
 **Goal:** Repo audit (read-only) + D1–D5 decisions.
@@ -211,7 +255,7 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P0.2 Green baseline**: `pnpm install`, then typecheck/lint/test/build per package; boot `docker compose up -d`.
-- P0.2 must: add root `dev`, `build`, `typecheck`, `lint`, `test` scripts delegating to workspaces; fix or log-as-blocker the 4 known bugs (`services/api/page.ts:32` findOne URL, `constants/api.ts:1` API_BASE_URL env, `block.controller.ts:24-53` route order, `Editor.tsx:32` deepskyblue token); document `pnpm db:generate` (output `shared/src/generated/prisma`) in Verify Commands and write the exact working verify sequence there.
-- Gotchas: `pnpm-workspace.yaml` lists `apps/*` but no `apps/` dir; `docker-compose.override.yml:33` references non-existent `./packages/app/.env` (non-fatal, `required:false`); frontend `prepare: panda codegen`; server `postinstall: prisma generate`; `SyncPlugin` has `console.log` noise and a suspect dead dirty-text upsert path — don't fix in P0.2 unless it blocks the baseline.
-- Working tree has uncommitted `PROGRESS.md` (P0.1) — commit with `docs(progress): complete repo audit (P0.1)` if desired. Do NOT push.
+- Start with **P0.3 Test scaffolding**: add Vitest to `frontend` and `shared` (per PLAN; `server` Jest is green), one trivial passing test per package, runnable via `pnpm test` from root. Check installed Vite version compat before picking a Vitest version; co-locate as `*.spec.ts`/`*.test.ts`.
+- Gotchas: `pnpm-workspace.yaml` lists `apps/*` but no `apps/` dir; frontend `prepare: panda codegen`, server `postinstall: prisma generate`; `SyncPlugin` has `console.log` noise + suspected dead dirty-text upsert path + `exhaustive-deps` warning — all for P1.4, see Backlog.
+- Environment: dev stack is **running** (`docker compose up -d` verified: postgres host 7100 healthy, server :3000, app :1338). DB volume holds 4 pre-existing "New page" rows from August (schema already migrated). After any dependency change, rebuild containers (`docker compose up -d --build`).
+- Working tree has uncommitted P0.2 work + port remap — commit all now (never push).

@@ -27,10 +27,10 @@ services:
     ports:
       - "1338:1338"
     environment:
-      API_URL: http://server:3000/
+      VITE_API_URL: http://localhost:3000/
       CHOKIDAR_USEPOLLING: "true"
     env_file:
-      - path: ./packages/app/.env
+      - path: ./packages/frontend/.env
         required: false
     volumes:
       - ./packages/frontend/src:/repo/packages/frontend/src

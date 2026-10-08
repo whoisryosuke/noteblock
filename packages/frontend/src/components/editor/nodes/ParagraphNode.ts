@@ -6,7 +6,6 @@ import {
   type LexicalEditor,
   type LexicalNodeConfig,
   type SerializedParagraphNode,
-  $parseSerializedNode,
   type LexicalNode,
 } from "lexical";
 
@@ -90,6 +89,6 @@ export class CustomParagraphNode extends ParagraphNode {
 
 export const paragraphNodeConfig: LexicalNodeConfig = {
   replace: ParagraphNode,
-  with: (node) => new CustomParagraphNode(),
+  with: () => new CustomParagraphNode(),
   withKlass: CustomParagraphNode,
 };

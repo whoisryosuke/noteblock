@@ -1,7 +1,6 @@
-import React, { type HTMLProps } from "react";
+import { type HTMLProps } from "react";
 import { text, type TextVariantProps } from "../../../../styled-system/recipes";
 import {
-  css,
   cva,
   cx,
   type RecipeVariant,

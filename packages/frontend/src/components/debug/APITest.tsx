@@ -1,9 +1,7 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { pagesService } from "../../services/api/page";
 
-type Props = {};
-
-const APITest = (props: Props) => {
+const APITest = () => {
   const getData = async () => {
     const result = await pagesService.findAll();
     console.log("pages", result);

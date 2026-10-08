@@ -1,4 +1,3 @@
-import { type LexicalEditor } from "lexical";
 import { useEffect, useRef, useState } from "react";
 
 import { AutoFocusPlugin } from "@lexical/react/LexicalAutoFocusPlugin";
@@ -29,7 +28,7 @@ const targetLineStyle = css({
   top: 0,
   left: 0,
   height: "4px",
-  background: "deepskyblue",
+  background: "blue.9",
   opacity: 0,
   pointerEvents: "none",
   willChange: "transform",
@@ -53,7 +52,7 @@ const theme = {
 // Catch any errors that occur during Lexical updates and log them
 // or throw them as needed. If you don't throw them, Lexical will
 // try to recover gracefully without losing user data.
-function onError(error: Error, editor: LexicalEditor) {
+function onError(error: Error) {
   console.error(error);
 }
 
@@ -64,7 +63,7 @@ type EditorProps = {
 function Editor({ pageId }: EditorProps) {
   // Maps Block IDs to their order
   const orderMapRef = useRef<Map<string, string>>(new Map());
-  const menuRef = useRef(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const targetLineRef = useRef(null);
   const containerRef = useRef(null);
   const [loaded, setLoaded] = useState(false);

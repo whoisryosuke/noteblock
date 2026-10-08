@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FolderController } from './folder.controller';
+import { FolderService } from './folder.service';
 
 describe('FolderController', () => {
   let controller: FolderController;
@@ -7,6 +8,7 @@ describe('FolderController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FolderController],
+      providers: [{ provide: FolderService, useValue: {} }],
     }).compile();
 
     controller = module.get<FolderController>(FolderController);

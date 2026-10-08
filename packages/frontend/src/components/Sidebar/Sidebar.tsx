@@ -1,13 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { drawerRecipe } from "../../styles/drawer";
 import { Drawer } from "@base-ui/react";
 import { BiSidebar, BiXCircle } from "react-icons/bi";
 import SidebarContent from "./SidebarContent";
 import { Stack } from "../../../styled-system/jsx";
 
-type Props = {};
-
-const Sidebar = (props: Props) => {
+const Sidebar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const classes = drawerRecipe({ direction: "left" });
 

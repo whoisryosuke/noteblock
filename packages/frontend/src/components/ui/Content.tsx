@@ -1,9 +1,6 @@
-import React, { type PropsWithChildren } from "react";
-import GridColumn from "./Grid/GridColumn";
+import { type PropsWithChildren } from "react";
 import {
-  Box,
   Stack,
-  type BoxProps,
   type StackProps,
 } from "../../../styled-system/jsx";
 

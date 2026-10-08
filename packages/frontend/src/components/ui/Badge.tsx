@@ -1,4 +1,4 @@
-import React, { type HTMLProps, type PropsWithChildren } from "react";
+import { type HTMLProps, type PropsWithChildren } from "react";
 import { css, cva, cx, type RecipeVariant } from "../../../styled-system/css";
 import { Circle } from "../../../styled-system/jsx";
 import type { ColorPalette } from "../../../styled-system/tokens";

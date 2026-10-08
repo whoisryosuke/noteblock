@@ -29,7 +29,7 @@ export const pagesService = {
    */
   async findOne(id: string): Promise<Page | null> {
     try {
-      const response = await fetch(`${API_BASE_URL}/${id}`);
+      const response = await fetch(`${API_ENDPOINT_URL}/${id}`);
       if (response.status === 404) return null;
       return handleResponse<Page>(response);
     } catch (error) {

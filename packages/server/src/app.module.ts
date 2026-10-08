@@ -12,7 +12,18 @@ import { FolderService } from './folder/folder.service';
 
 @Module({
   imports: [ConfigModule.forRoot()],
-  controllers: [AppController, PageController, BlockController, FolderController],
-  providers: [AppService, PrismaService, PagesService, BlockService, FolderService],
+  controllers: [
+    AppController,
+    PageController,
+    BlockController,
+    FolderController,
+  ],
+  providers: [
+    AppService,
+    PrismaService,
+    PagesService,
+    BlockService,
+    FolderService,
+  ],
 })
 export class AppModule {}

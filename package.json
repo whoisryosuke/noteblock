@@ -9,6 +9,12 @@
   "scripts": {
     "start:design": "pnpm --filter design watch",
     "start:server": "pnpm --filter server start",
-    "start:app": "pnpm --filter frontend dev"
+    "start:app": "pnpm --filter frontend dev",
+    "dev": "pnpm --parallel --filter frontend dev --filter server start:dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "db:generate": "pnpm --filter server db:generate"
   }
 }

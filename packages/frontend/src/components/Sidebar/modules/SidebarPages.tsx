@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Heading from "../../ui/Typography/Heading";
 import type { Page } from "shared/types";
 import { pagesService } from "../../../services/api/page";
@@ -6,9 +6,7 @@ import { Stack } from "../../../../styled-system/jsx";
 import { BiPlus } from "react-icons/bi";
 import { Link } from "@tanstack/react-router";
 
-type Props = {};
-
-const SidebarPages = (props: Props) => {
+const SidebarPages = () => {
   const [pages, setPages] = useState<Page[]>([]);
   const [refresh, setRefresh] = useState(0);
 
@@ -30,7 +28,9 @@ const SidebarPages = (props: Props) => {
   };
 
   const renderItems = pages.map((page) => (
-    <Link to={`/page/${page.id}`}>{page.title}</Link>
+    <Link key={page.id} to="/page/$pageId" params={{ pageId: page.id }}>
+      {page.title}
+    </Link>
   ));
 
   return (

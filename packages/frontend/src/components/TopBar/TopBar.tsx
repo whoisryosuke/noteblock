@@ -1,10 +1,7 @@
-import React from "react";
 import Sidebar from "../Sidebar/Sidebar";
 import { Stack } from "../../../styled-system/jsx";
 
-type Props = {};
-
-const TopBar = (props: Props) => {
+const TopBar = () => {
   return (
     <Stack alignItems="start" width="100%">
       <Sidebar />

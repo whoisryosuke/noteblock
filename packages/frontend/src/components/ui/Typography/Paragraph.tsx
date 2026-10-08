@@ -1,4 +1,4 @@
-import React, { type HTMLProps } from "react";
+import { type HTMLProps } from "react";
 import { text } from "../../../../styled-system/recipes";
 import { css, cx } from "../../../../styled-system/css";
 

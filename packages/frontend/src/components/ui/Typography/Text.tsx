@@ -1,6 +1,6 @@
-import React, { type HTMLProps } from "react";
+import { type HTMLProps } from "react";
 import { text, type TextVariantProps } from "../../../../styled-system/recipes";
-import { css, cx } from "../../../../styled-system/css";
+import { cx } from "../../../../styled-system/css";
 
 type Props = HTMLProps<HTMLParagraphElement & HTMLSpanElement> &
   TextVariantProps & {

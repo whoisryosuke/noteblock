@@ -1,4 +1,8 @@
-import React, { type HTMLProps, type PropsWithChildren } from "react";
+import type {
+  ButtonHTMLAttributes,
+  DetailedHTMLProps,
+  PropsWithChildren,
+} from "react";
 import { sva } from "../../../../styled-system/css";
 
 const styles = sva({
@@ -57,8 +61,8 @@ const styles = sva({
 });
 
 type Props = {};
-type ButtonItemProps = React.DetailedHTMLProps<
-  React.ButtonHTMLAttributes<HTMLButtonElement>,
+type ButtonItemProps = DetailedHTMLProps<
+  ButtonHTMLAttributes<HTMLButtonElement>,
   HTMLButtonElement
 > & {
   selected?: boolean;

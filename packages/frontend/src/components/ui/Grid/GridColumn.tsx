@@ -1,4 +1,4 @@
-import React, { type PropsWithChildren } from "react";
+import { type PropsWithChildren } from "react";
 import { Box, type BoxProps } from "../../../../styled-system/jsx";
 
 type Props = BoxProps & {
