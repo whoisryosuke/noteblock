@@ -1,8 +1,5 @@
-import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import type { PageSummary } from "shared/pages";
-import { pagesService } from "../../services/api/page";
-import { onPageChange } from "../../services/api/pageEvents";
+import { usePageDetail } from "../../hooks/usePages";
 import { css } from "../../../styled-system/css";
 
 const linkStyle = css({
@@ -42,34 +39,15 @@ type Props = {
 
 /**
  * Rendered inside `CustomChildPageNode`'s decorator: the child icon +
- * title as a link to its route. Fetches on mount and re-fetches whenever
- * the page changes elsewhere (rename/icon/archive via the page bus —
- * TanStack Query takes over in P3.1).
+ * title as a link to its route. Reads from the shared page query cache,
+ * so sidebar/header mutations (rename, icon, archive) update embedded
+ * cards instantly.
  */
 export default function ChildPageBlock({ childPageId }: Props) {
-  const [page, setPage] = useState<PageSummary | null>(null);
+  const { data, isPending } = usePageDetail(childPageId);
+  const page = data?.page ?? null;
 
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const detail = await pagesService.findOne(childPageId);
-        if (!cancelled) setPage(detail?.page ?? null);
-      } catch (error) {
-        if (!cancelled) console.error("Failed to load child page", error);
-      }
-    };
-    load();
-    const unsubscribe = onPageChange((changedId) => {
-      if (changedId === childPageId) load();
-    });
-    return () => {
-      cancelled = true;
-      unsubscribe();
-    };
-  }, [childPageId]);
-
-  if (!page) {
+  if (isPending || !page) {
     return (
       <div className={linkStyle} aria-busy="true">
         <span className={iconStyle}>{FALLBACK_ICON}</span>

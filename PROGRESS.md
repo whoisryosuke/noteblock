@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P2.7 done — Phase 2 complete)_
+**Last updated:** _2026-10-08 by agent (P3.1 done)_
 **Current phase:** Phase 3 — Sidebar & page hierarchy UI
-**Current task:** P3.1 (next)
+**Current task:** P3.2 (next)
 
 ---
 
@@ -75,7 +75,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 ### Phase 3 — Sidebar & page hierarchy UI
 
-- [ ] **P3.1** Page tree data layer
+- [x] **P3.1** Page tree data layer
 - [ ] **P3.2** `PageIcon` & `EmojiPicker`
 - [ ] **P3.3** Sidebar tree
 - [ ] **P3.4** Page header
@@ -178,6 +178,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P2.5 | `CustomCodeNode extends CodeNode` (code-core) + `CodeHighlightPlugin` (`registerCodeHighlighting` = highlight + Tab handlers); visual language selector deferred to P4.2 | 0.49 split code into core/prism; `@lexical/code` re-export verified working in browser AND node (no dep churn). Highlight theme via Panda semantic tokens. Selector UI needs reconciler-safe placement — same call as callout emoji: language model + fence capture + theme ship now; picker joins P4.2's per-block controls. Tab/Enter are stock behaviors wired by registration (manual script). |
 | 2026-10-08 | P2.6 | `CustomChildPageNode extends DecoratorNode` (atomic, `isInline false`, `isIsolated true`) + `ChildPageBlock` component + page-change bus | Decorators mount automatically via `RichTextPlugin` — zero wiring. Live updates via interim `CustomEvent`-free typed bus in `services/api` (P3.1 replaces with Query subscriptions); emit on create/update/delete. `SyncPlugin` sends top-level `childPageId` (P1.4 contract). `convertBlock` now rejects non-element targets (docs already claimed it). Node file is `.tsx` (JSX `decorate`). |
 | 2026-10-08 | P2.7 | Hydration set derived from the shared registry; 6×6 real-node conversion matrix; no JSON migration needed | `KNOWN_LEXICAL_TYPES` = registry kinds → lexical types (replacing the hand list; grows with the registry). Fixture block classes replaced by real nodes (43 conversion tests). Stored dev JSON already matches current shape (`blockId` present; missing ids get minted). Drag/reorder is type-agnostic by construction — manual all-types script covers it. |
+| 2026-10-08 | P3.1 | TanStack Query v5 (`@tanstack/react-query`, React 19 compatible) + `hooks/usePages.ts` + `lib/queryClient.ts`; page bus retired | Hooks: tree/children(lazy)/detail + create/rename/icon/archive/restore mutations with snapshot-rollback optimistic updates; cache keyed by shape (`detail` vs arrays). `ChildPageBlock` now reads `usePageDetail` — sidebar mutations update embedded cards via the shared cache, replacing the interim bus (deleted). Service layer moved to shared DTOs + new endpoints. Tests need jsdom + Testing Library (added as devDeps per P0.3 provision). |
 
 ---
 
@@ -257,6 +258,22 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P3.1
+
+**Goal:** TanStack Query data layer with optimistic mutations + tests.
+**Outcome:** done.
+**Changes:**
+
+- Deps: `@tanstack/react-query@5` (+ `@testing-library/react`, `jsdom` dev for hook tests); images rebuilt.
+- `frontend/src/services/api/page.ts` — shared DTO types, `tree`/`children`/`archive`/`restore` endpoints; bus emission removed.
+- `frontend/src/hooks/usePages.ts` (new) — tree/children(lazy)/detail hooks + 5 optimistic mutations (snapshot rollback, settle invalidation); cache keys documented in module docblock.
+- `frontend/src/hooks/usePages.spec.tsx` (new, 5 tests, jsdom + mocked service) — tree load, lazy gating, rename optimistic + rollback, create temp→server settle, archive removal.
+- `frontend/src/lib/queryClient.ts` (new) + `main.tsx` provider.
+- `ChildPageBlock` — reads `usePageDetail` (bus retired, `pageEvents.ts` deleted).
+  **Verification:** frontend 77/77 (incl. 5 hook tests); `pnpm typecheck/lint/test/build` + e2e 10/10 green; stack re-verified after rebuild.
+  **Decisions:** P3.1 row (Query choice executed per D5, key design, bus retirement, test deps).
+  **Follow-ups:** P3.2 `PageIcon` + `EmojiPicker` (needs emoji-picker dep — check options first).
 
 ### 2026-10-08 — agent — P2.7
 
@@ -465,6 +482,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P3.1 Page tree data layer** — TanStack Query setup + `usePageTree()`/`usePageChildren(id)` hooks with optimistic mutations, cache keys documented, editor↔sidebar cache sharing (replaces the page bus).
-- Gotchas: TanStack Query is NOT installed (add it — decided D5); check version compat with React 19; mocked-API hook tests (vitest); dev stack running.
-- Working tree has uncommitted P2.7 work — commit `feat(editor): all-type registration, conversion matrix (P2.7)` (never push).
+- Start with **P3.2 `PageIcon` & `EmojiPicker`** — icon component by `iconType` + fallback glyph; popover picker with search/categories/recents behind our own component (check `emoji-picker-react` vs `emoji-mart` first); token theming; "Remove icon" action.
+- Gotchas: lazy-load the picker (bundle size — PLAN risks); keyboard operable; new emoji dep needs image rebuild; dev stack running.
+- Working tree has uncommitted P3.1 work — commit `feat(pages): tanstack query data layer (P3.1)` (never push).
