@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P5.2 done)_
-**Current phase:** Phase 5 — Search
-**Current task:** P5.3 (next)
+**Last updated:** _2026-10-08 by agent (P5.3 done — Phase 5 complete)_
+**Current phase:** Phase 6 — PWA & mobile
+**Current task:** P6.1 (next)
 
 ---
 
@@ -91,7 +91,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 - [x] **P5.1** Search index migration
 - [x] **P5.2** Search endpoint
-- [ ] **P5.3** Search modal
+- [x] **P5.3** Search modal
 
 ### Phase 6 — PWA & mobile
 
@@ -188,6 +188,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P4.3 | Slash picker on `LexicalTypeaheadMenuPlugin`, sharing P4.2's registry list + filter | Trigger restricted to slashes on otherwise-empty blocks (`slashTriggerBlockKey`: full block text must be `"/"+query`); options from `filterTurnIntoOptions` (labels + keywords, shared with `BlockMenu`). Cursor-anchored portal (like the default renderer — never reassign the plugin's anchor ref). `onSelectOption` runs inside the plugin's update: capture key inline, `closeMenu`, defer `applySlashOption` past commit (convert owns its update; 2 undo steps, documented). jsdom needs Range-rect + ResizeObserver stubs (documented in spec). |
 | 2026-10-08 | P5.1 | Search indexes: `searchTsv` generated column + GIN, `pg_trgm` + title trigram GIN, NULL backfill | Migration `20261008181000_search_indexes` (hand-authored like P1.1): `CREATE EXTENSION pg_trgm`; backfill `searchableText` from Lexical JSON via `jsonb_path_query(content,'$.**.text')` (NULL rows only — 10 of 18 dev rows); `searchTsv tsvector GENERATED ALWAYS AS (to_tsvector('english',coalesce(...))) STORED` + GIN; trigram GIN on `Page.title`. Schema declares `Unsupported("tsvector")` (type mapping only). Rollback documented in the migration header (manual; Prisma has no downs). **Verified `migrate diff` is NOT clean**: it flags both GIN indexes + the generated expression for removal — diff output must never be applied blindly (also noted in schema comment). |
 | 2026-10-08 | P5.2 | `GET /search` (titles via trigram ILIKE, content via `@@` + rank + `<mark>` headlines, grouped, archived-excluded) | One `SearchService` file, static SQL with bound params only (`tsquery` built from sanitized word tokens). Title match = ANY token substring (trigram-indexable); content = ALL tokens AND with last-token prefix; title hits rank first, then max block rank, then recency (10 pages / 3 snippets). Empty query → recent pages, same shape. Shared `search.ts` (`SearchHit`, limits, tokenize/tsquery builders) exported via `./search` for the P5.3 modal. |
+| 2026-10-08 | P5.3 | Search modal: Cmd/Ctrl+K + sidebar button, debounced `useSearch`, keyboard nav, mobile full-screen | `SearchModalProvider` in `Layout` (shortcut + open state via `useSearchModal`); Base UI Dialog (native Escape/focus-trap), 250ms debounced query, arrows/Enter navigation, loading/empty/error+retry states, empty query shows recents. Rows link to pages with icon, client-resolved breadcrumbs (cached `usePageDetail`), first snippet via `sanitizeSnippet` (mark-only `<mark>` allowlist, unwraps the rest). Popup is full-screen on mobile, top-anchored card on md+ (Panda responsive objects, drawer-recipe precedent). |
 | 2026-10-08 | bugfix | `nextRootPosition` tolerates legacy P1.1 backfill keys; CORS reflects request origin | User-reported: sidebar create always 500'd (`invalid order key head: 0` — `generateKeyBetween` throws on `00000001`-style keys, and all 4 dev rows carry them). Fix starts a fresh `a0…` chain that sorts after legacy rows (digits < letters); regression e2e seeds a legacy row then asserts create + tree order. E2e never caught it (test DB starts empty). CORS: fixed `http://localhost:1338` broke the app served via `:5173` or `127.0.0.1`; `origin: true` reflects (fine for single-user local app). `childBlockOrder` has the same latent shape but stored block orders are all valid — left alone. |
 
 ---
@@ -253,6 +254,22 @@ _Newest first. One entry per working session. Keep entries short and factual._
 ```
 
 ### Entries
+
+### 2026-10-08 — agent — P5.3
+
+**Goal:** Search modal wired to P5.2.
+**Outcome:** done (live keystroke + small-screen pass left as manual scripts).
+**Changes:**
+
+- `services/api/search.ts` + `hooks/useSearch.ts` (new, 2 hook tests) — query key `["search", q]`, 30s stale, enabled-gated by modal open.
+- `hooks/useSearchModal.ts` (new) — context + hook for the global open state.
+- `components/search/SearchModal.tsx` (new) — provider (Cmd/Ctrl+K, state) + dialog: debounced input, arrows/Enter, rows (icon/title/breadcrumb/snippet), loading/empty/error+retry, recents on empty query; responsive full-screen→card.
+- `components/search/sanitizeSnippet.ts` (new, 4 tests) — `<mark>`-only allowlist.
+- `components/search/SearchModal.spec.tsx` (new, 4 tests, mocked hooks/router) — shortcut open/close, debounce→query, snippet `<mark>`, arrow+Enter navigation, error retry.
+- `layouts/Layout.tsx` — provider mount; `SidebarContent` — Search button.
+  **Verification:** frontend 151/151 (incl. 10 new); `pnpm typecheck/lint/test/build` + e2e 19/19 green (lint 0 errors, pre-existing warnings only). Fixed en route: `WebkitBoxOrient` not in Panda types (maxHeight clamp instead — also caught a stale `tsc -b` incremental pass; use `--force` when suspicious), cursor-reset effect → reset on keystroke (oxlint set-state rule).
+  **Decisions:** P5.3 row (provider placement, breadcrumb resolution, snippet policy, responsive shape).
+  **Follow-ups:** Phase 6 PWA/mobile (P6.1 shell first — needs `vite-plugin-pwa`, not installed).
 
 ### 2026-10-08 — agent — P5.2
 
@@ -633,6 +650,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P5.3 Search modal** — Cmd/Ctrl+K + sidebar "Search" button opens a modal (design-system `Dialog` — check installed parts); debounced input, results with icon/title/breadcrumb/snippet (`<mark>` preserved), arrows + Enter navigate, Escape closes, focus trap, loading/empty/error states; full-screen on mobile. Consumes P5.2 via a `useSearch(q)` TanStack Query hook (debounced) + shared `SearchHit` types.
-- Gotchas: breadcrumb path needs ancestors — P5.2 returns parentId only, so resolve via cached `usePageDetail` breadcrumbs or add ancestors later (keep P5.2 frozen; client-side resolve first); snippet HTML needs sanitized render (`<mark>` only — strip other tags); dev stack running.
-- Working tree has uncommitted P5.2 work — commit `feat(search): grouped search endpoint (P5.2)` (never push).
+- Start with **P6.1 PWA shell** — add `vite-plugin-pwa` (check installed version API first): web manifest (name, token theme/background colors, maskable icons — check `public/` for assets), service worker caching app shell + static assets only (API network-first, no offline editing in v1), "update available" prompt.
+- Gotchas: new dep → rebuild images; verify installability + offline shell with clear offline state; dev stack running.
+- Working tree has uncommitted P5.3 work — commit `feat(search): search modal (P5.3)` (never push).
