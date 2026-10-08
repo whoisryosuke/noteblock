@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P4.2 done)_
-**Current phase:** Phase 4 — Block menu
-**Current task:** P4.3 (next)
+**Last updated:** _2026-10-08 by agent (P4.3 done — Phase 4 complete)_
+**Current phase:** Phase 5 — Search
+**Current task:** P5.1 (next)
 
 ---
 
@@ -85,7 +85,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 - [x] **P4.1** Block handle & menu trigger
 - [x] **P4.2** Menu content
-- [ ] **P4.3** Slash command _(stretch)_
+- [x] **P4.3** Slash command _(stretch)_
 
 ### Phase 5 — Search
 
@@ -185,6 +185,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P3.5 | Archive UX via shared `useArchiveFlow` + Base UI Toast/Menu/Dialog; row menu owns icon changes | `hooks/useArchiveFlow.ts` — archive → toast with Undo (restore) → redirect when the open page was archived (parent, else fallback root, else `/`). `components/ui/Toaster.tsx` — `ToasterHost` mounted once in `Layout` above router content; `useToastManager` lives on the `Toast` namespace (not the `toast` barrel — fixed). `PageRowMenu` — Base UI Menu with Rename / Change-icon (EmojiPicker embedded, set/clear) / Delete; sidebar confirms only when `hasChildren`, header confirms when children exist, both show archived banner with Restore in header. |
 | 2026-10-08 | P4.1 | `BlockHandlePlugin` wraps the drag plugin: `+` insert-below + `⋮` trigger, focus supplement, ResizeObserver repositioning | Click-vs-drag is the browser's native drag threshold (plugin's `draggable` wrapper; no mousedown prevention, preserving its blur/focus restore). `⋮` click selects the block (range for elements, node selection for decorators — `DecoratorNode` has no `select()` in 0.49) and fires `onOpenMenu` where the P4.2 popover attaches. Positioning mirrors plugin math (`SPACE=4`, first-line centering; zoom assumed 1). `isOnMenu` covers only the handle root — P4.2 popover must join it. Helpers live in `plugins/blockHandle.ts` (keeps `only-export-components` clean). |
 | 2026-10-08 | P4.2 | Block menu: registry turn-into + insert/duplicate/delete; SyncPlugin dirty-block fix (required) | Menu (`BlockMenu` + ops in `blockMenuOps.ts`): turn-into from `TURN_INTO_TARGETS` (registry minus child_page, current checked), insert paragraph, duplicate (exportBlock round-trip, fresh id, clone selected), delete (SyncPlugin delete → archive lifecycle). Child pages hide turn-into/duplicate. Grip is now the Base UI `Menu.Trigger`; popover portals inside the handle root (isOnMenu holds). Filter input stops keys natively (menu typeahead would swallow them). **SyncPlugin was only syncing drag-moves + deletes** — text edits/inserts/conversions never reached the DB (dirtyBlockIds computed but unused; proven by failing tests). Fix upserts every dirty top-level block; reorder branch kept (now usually a no-op). |
+| 2026-10-08 | P4.3 | Slash picker on `LexicalTypeaheadMenuPlugin`, sharing P4.2's registry list + filter | Trigger restricted to slashes on otherwise-empty blocks (`slashTriggerBlockKey`: full block text must be `"/"+query`); options from `filterTurnIntoOptions` (labels + keywords, shared with `BlockMenu`). Cursor-anchored portal (like the default renderer — never reassign the plugin's anchor ref). `onSelectOption` runs inside the plugin's update: capture key inline, `closeMenu`, defer `applySlashOption` past commit (convert owns its update; 2 undo steps, documented). jsdom needs Range-rect + ResizeObserver stubs (documented in spec). |
 | 2026-10-08 | bugfix | `nextRootPosition` tolerates legacy P1.1 backfill keys; CORS reflects request origin | User-reported: sidebar create always 500'd (`invalid order key head: 0` — `generateKeyBetween` throws on `00000001`-style keys, and all 4 dev rows carry them). Fix starts a fresh `a0…` chain that sorts after legacy rows (digits < letters); regression e2e seeds a legacy row then asserts create + tree order. E2e never caught it (test DB starts empty). CORS: fixed `http://localhost:1338` broke the app served via `:5173` or `127.0.0.1`; `origin: true` reflects (fine for single-user local app). `childBlockOrder` has the same latent shape but stored block orders are all valid — left alone. |
 
 ---
@@ -226,6 +227,7 @@ _Add as features land. Used for P6.3 and P7.\*._
 - [ ] _360px width: drawer sidebar, block menu via touch_
 - [ ] _Hover a block → `+`/`⋮` handle appears at first-line height → click `+` inserts + focuses a paragraph below → click `⋮` selects the block → drag the handle reorders (no menu opens, no click fires) → type to grow the block, handle tracks height_
 - [ ] _Open the block menu on each block type → turn into each other type (undo restores) → duplicate → delete → reload: DB matches the document_
+- [ ] _Type `/` on an empty block → picker with all 6 types → type `hea` → H1/H2 only → Enter converts, `/hea` gone, caret in heading_
 
 ---
 
@@ -249,6 +251,20 @@ _Newest first. One entry per working session. Keep entries short and factual._
 ```
 
 ### Entries
+
+### 2026-10-08 — agent — P4.3
+
+**Goal:** Slash-command picker sharing P4.2's type list.
+**Outcome:** done (real keystroke flow left as a manual script).
+**Changes:**
+
+- `plugins/SlashMenuPlugin.tsx` (new) — `LexicalTypeaheadMenuPlugin` with `/` trigger (empty blocks only), themed cursor-anchored portal renderer, arrows/Enter/Escape native.
+- `plugins/blockMenuOps.ts` — gained `filterTurnIntoOptions` (shared with `BlockMenu`, which now uses it), `SlashOption`, `slashTriggerBlockKey`, `applySlashOption` (convert + clear + caret; 2 undo steps).
+- `plugins/SlashMenuPlugin.spec.tsx` (new, 6 tests) — filter incl. ``` keyword, trigger match/bare/reject, apply (type cleared, caret placed), full trigger→filter→Enter→convert integration (jsdom Range/ResizeObserver stubs).
+- `Editor.tsx` — mounted `SlashMenuPlugin`.
+  **Verification:** frontend 141/141 (incl. 6 new); `pnpm typecheck/lint/test/build` + e2e 11/11 green (lint 0 errors, pre-existing warnings only). Real `/`-typing left as a manual script (jsdom can't drive Lexical input).
+  **Decisions:** P4.3 row (empty-block restriction, sharing shape, portal pattern, deferral, stubs).
+  **Follow-ups:** Phase 5 search (P5.1 index migration first).
 
 ### 2026-10-08 — agent — P4.2
 
@@ -588,6 +604,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P4.3 Slash command (stretch)** — typing `/` on an empty block opens the same type picker filtered by registry `keywords`; shares `BlockMenu`/`TURN_INTO_TARGETS` (no duplicated type lists).
-- Gotchas: needs a cursor-anchored popover (not the handle anchor); only on empty blocks; Escape cancels + restores; dev stack running (postgres host 7100, server :3000, app :1338).
-- Working tree has uncommitted P4.2 work — commit `feat(editor): block menu content with sync fix (P4.2)` (never push).
+- Start with **P5.1 Search index migration** — `tsvector` column (generated or trigger-maintained) + GIN index on block text; `pg_trgm` extension + trigram index on `Page.title`; backfill existing rows. Check installed Postgres version extensions first; migration must be reversible or documented.
+- Gotchas: generated columns can't use custom functions — likely need a trigger or `to_tsvector` generated column (immutable — allowed); Prisma `Unsupported("tsvector")`; verify `EXPLAIN` index usage on seeded data; migrate BOTH dev (`notesdb`) and test (`notesdb_test`) DBs.
+- Working tree has uncommitted P4.3 work — commit `feat(editor): slash command picker (P4.3)` (never push).

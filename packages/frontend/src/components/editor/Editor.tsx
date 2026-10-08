@@ -10,6 +10,7 @@ import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import BlockHandlePlugin from "./plugins/BlockHandlePlugin";
+import SlashMenuPlugin from "./plugins/SlashMenuPlugin";
 import SyncPlugin from "./plugins/SyncPlugin";
 import HydratePlugin from "./plugins/HydratePlugin";
 import MarkdownPlugin from "./plugins/MarkdownPlugin";
@@ -165,6 +166,7 @@ function Editor({ pageId }: EditorProps) {
         <MarkdownPlugin />
         <CalloutTogglePlugin />
         <CodeHighlightPlugin />
+        <SlashMenuPlugin />
         <HydratePlugin pageId={pageId} orderMapRef={orderMapRef} />
         <SyncPlugin pageId={pageId} orderMapRef={orderMapRef} />
 

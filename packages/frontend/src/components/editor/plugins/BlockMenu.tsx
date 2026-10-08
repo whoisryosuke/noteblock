@@ -6,7 +6,7 @@ import {
 } from "shared/blocks";
 import { css } from "../../../../styled-system/css";
 import {
-  TURN_INTO_TARGETS,
+  filterTurnIntoOptions,
   type TurnIntoKind,
 } from "./blockMenuOps";
 
@@ -149,20 +149,13 @@ export default function BlockMenu({
     return () => input.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const matches = (label: string, keywords: readonly string[] = []) => {
+  const matches = (label: string) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
-    return (
-      label.toLowerCase().includes(q) ||
-      keywords.some((keyword) => keyword.toLowerCase().includes(q))
-    );
+    return label.toLowerCase().includes(q);
   };
 
-  const turnInto = isChildPage
-    ? []
-    : TURN_INTO_TARGETS.filter((kind) =>
-        matches(BLOCK_TYPES[kind].label, BLOCK_TYPES[kind].keywords),
-      );
+  const turnInto = isChildPage ? [] : filterTurnIntoOptions(query);
 
   const actions: Action[] = [
     { id: "insert", label: "Insert paragraph below", run: onInsertBelow },
