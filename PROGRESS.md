@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P0.2 done)_
-**Current phase:** Phase 0 — Audit & baseline
-**Current task:** P0.3 (next)
+**Last updated:** _2026-10-08 by agent (P0.3 done — Phase 0 complete)_
+**Current phase:** Phase 1 — Data model & page hierarchy
+**Current task:** P1.1 (next)
 
 ---
 
@@ -31,7 +31,7 @@ pnpm install          # deps + postinstall hooks (panda codegen, prisma generate
 pnpm db:generate      # regen Prisma client → packages/shared/src/generated/prisma (also runs on postinstall)
 pnpm typecheck        # pnpm -r --if-present typecheck → server `tsc --noEmit`, frontend `tsc -b`
 pnpm lint             # pnpm -r --if-present lint → server eslint, frontend oxlint (warnings only, 0 errors)
-pnpm test             # pnpm -r --if-present test → server jest 8/8 pass (frontend/shared/design have no runner yet — P0.3)
+pnpm test             # pnpm -r --if-present test → server jest 8/8, frontend vitest 1/1, shared vitest 1/1 (design: no runner, no tests)
 pnpm build            # pnpm -r --if-present build → server `nest build`, frontend `tsc -b && vite build`
 docker compose config # validate compose files incl. override (passes)
 docker compose up -d  # boot postgres (host 7100→container 5432) + server (:3000) + app (:1338) — verified 2026-10-08
@@ -54,7 +54,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 - [x] **P0.1** Repo audit
 - [x] **P0.2** Green baseline
-- [ ] **P0.3** Test scaffolding
+- [x] **P0.3** Test scaffolding
 
 ### Phase 1 — Data model & page hierarchy
 
@@ -128,7 +128,7 @@ _Concrete paths and facts only — no speculation. Audited 2026-10-08._
 | Panda preset location & token names                 | Preset `tuningWavesPreset` in `packages/design/src/preset.ts` (re-exported as `oatMilkPreset` naming mismatch in `packages/design/panda.config.ts`). Tokens: `src/tokens/{tokens,colors,spacing,sizes,typography,breakpoints,borders,shadows,keyframes,containers,aspect-ratios}.ts`; semantic colors `tomato…gold/ruby/iris/jade + gray/mauve/slate/sage/olive/sand/bronze` with `1-12 + alpha-1-12`, `base/_dark` pairs; numeric spacing scale `0-96`; breakpoints `sm640/md768/lg1024/xl1536/2xl1800`; fonts `body=Instrument Sans Variable, mono=IBM Plex Mono`. Frontend consumes via `packages/frontend/panda.config.ts` (`presets:[preset]`, `outdir: styled-system`, `globalCss body {bg gray.1, color gray.12}`); `Editor.tsx` uses `css()` from `styled-system/css`. Design package exports only `Button` from `src/ui/index.ts`. |
 | Router / route files                                | TanStack Router (`@tanstack/react-router@^1.170.31`, plugin in `vite.config.ts`). Routes: `src/routes/__root.tsx` (wraps `layouts/Layout.tsx` → `AppWrapper theme="dark"` + `TopBar` + `Content`), `src/routes/index.tsx`, `src/routes/page/$pageId.tsx` → `screens/Page/PageScreen.tsx` → `PageContent.tsx` → `Editor`. Generated `src/routeTree.gen.ts`. Unused Vite template `src/App.tsx` still present. |
 | Data fetching library                               | Hand-rolled `fetch` wrappers: `src/services/api/{page,block,shared}.ts` + `src/constants/api.ts`. No TanStack Query installed. `jotai@^2.20.2` is a dep but **unused** (zero imports). `handleResponse` throws on non-OK. Confirmed bugs: `page.ts:32 findOne` fetches `${API_BASE_URL}/${id}` (missing `pages/`); `constants/api.ts:1` hardcodes `http://localhost:3000/` (ignores `API_URL` env from compose); `block.controller.ts:24-53` `@Get(':id')` before `@Get('page/:pageId')` shadows the latter; `Editor.tsx:32` hardcoded `background:"deepskyblue"`. |
-| Test runners                                        | `server`: Jest 30 (`package.json:65-81`, `rootDir: src`, `testRegex: .*\.spec\.ts$`, specs for app/page/block/folder/prisma) + `test/jest-e2e.json` supertest e2e. `frontend`/`shared`/`design`: **no test runner** (no vitest/jest, no `*.spec/test.ts` files). `frontend` lint is `oxlint` (`.oxlintrc.json`); `server` is eslint+prettier. |
+| Test runners                                        | `server`: Jest 30 (`package.json:65-81` + `moduleNameMapper ^src/`, `rootDir: src`, `testRegex: .*\.spec\.ts$`, 8 specs incl. mocked DI) + `test/jest-e2e.json` supertest e2e. `frontend`: Vitest 5 (`vitest run`, co-located `*.spec.ts`, 1 spec: `constants/api.spec.ts`); `shared`: Vitest 5 (`vitest run`, 1 spec: `example.spec.ts`). No vitest config files (defaults: node env). No Testing Library (not needed until component tests land). `design`: no runner, no tests. `pnpm test` from root runs all three. `frontend` lint is `oxlint`; `server` is eslint+prettier. |
 | Docker services                                     | `docker-compose.yml`: `postgres:16` (**host 7100 → container 5432**, remapped per user — host 5432 belongs to another project), `server` (Dockerfile target `server`, 3000, in-container `DATABASE_URL` via `postgres:5432`), `app` (Dockerfile target `app`, `serve -s dist`, 5173→1338 host). `docker-compose.override.yml` (dev): server target `dev` + mounts `server/src,shared/src`; app target `dev` (`pnpm --filter frontend dev --host`, 1338), `VITE_API_URL=http://localhost:3000/`, `env_file: ./packages/frontend/.env` (`required:false`), mounts `frontend/src,public,shared/src,design/src`. Host-side DB URL uses `localhost:7100` (`packages/server/.env`, gitignored). No Dockerfiles at repo root; per-package Dockerfiles (`packages/{server,frontend}/Dockerfile`). |
 
 ---
@@ -151,6 +151,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P0.2 | Fixed ~45 pre-existing frontend `tsc` errors for a green baseline | `frontend` had `noUnusedLocals` violations everywhere (unused `React` imports under `react-jsx`, unused `props`), an untyped `menuRef` (`contains` on `never`), a template-string `Link to` (now typed `to="/page/$pageId" params`), and `SelectRootProps<string, boolean>` (now `<string, false>` per installed Base UI types — component is single-select). Required because `build` runs `tsc -b`. No behavior change intended. |
 | 2026-10-08 | P0.2 | Compose override: `API_URL` → `VITE_API_URL: http://localhost:3000/`; `env_file` → `./packages/frontend/.env`; `constants/api.ts` reads `VITE_API_URL` (fallback `API_URL`, then localhost) with trailing-slash normalization | PLAN fix P0.2: Vite only exposes `VITE_*` to client code, and the browser cannot resolve the in-docker hostname `server` — value had to be `localhost` to preserve today's working behavior. `findOne` now uses `API_ENDPOINT_URL` (`…/pages/:id`); block `page/:pageId` route declared before `:id`; drag target line uses `blue.9` token. |
 | 2026-10-08 | P0.2 | Postgres host port remapped `5432` → **`7100`** (`docker-compose.yml` only; container port unchanged) | Per user request: host 5432 is held by another project's postgres. Server's in-container `DATABASE_URL` (`postgres:5432`) untouched. Host-side `.env`/`.env.example` updated to `localhost:7100`. Verified `docker compose up -d`: postgres healthy, server + app respond, `/pages` round-trips through the DB. |
+| 2026-10-08 | P0.3 | Vitest 5 (`^5.0.3`) in `frontend`+`shared`, `test: vitest run`, co-located `*.spec.ts`, no config files, no Testing Library | Latest Vitest declares `vite ^6.4 \|\| ^7 \|\| ^8` peer — compatible with repo `vite ^8.2.0` (verified via `pnpm view`). Defaults (node env, default include) suffice for trivial + upcoming pure-logic/node tests; add `jsdom`/Testing Library only when component tests land (P2/P3). Spec naming follows the existing server `*.spec.ts` convention. |
 
 ---
 
@@ -226,6 +227,19 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
 
+### 2026-10-08 — agent — P0.3
+
+**Goal:** Test scaffolding: Vitest for `frontend`+`shared`, one trivial test per package, runnable from root.
+**Outcome:** done.
+**Changes:**
+
+- `packages/frontend/package.json`, `packages/shared/package.json` — `vitest@^5.0.3` devDep + `test: vitest run` (lockfile updated).
+- `packages/frontend/src/constants/api.spec.ts` — asserts `API_BASE_URL` is an http(s) URL with exactly one trailing slash.
+- `packages/shared/src/example.spec.ts` — smoke test resolving the shared `Post` type.
+  **Verification:** `pnpm test` → shared 1/1, frontend 1/1, server 8/8 (all from root); `pnpm typecheck`, `pnpm lint` (0 errors, same pre-existing warnings), `pnpm build` all pass.
+  **Decisions:** P0.3 row (vitest 5 compat, no config/Testing Library yet).
+  **Follow-ups:** Phase 0 complete — next is P1.1 schema migration (live DB on host 7100 available; volume has pre-existing Aug data, so verify migration on existing data + test fresh-DB path).
+
 ### 2026-10-08 — agent — P0.2 port remap + live boot
 
 **Goal:** Remap postgres host port to 7100 per user; verify `docker compose up -d` end to end.
@@ -255,7 +269,7 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P0.3 Test scaffolding**: add Vitest to `frontend` and `shared` (per PLAN; `server` Jest is green), one trivial passing test per package, runnable via `pnpm test` from root. Check installed Vite version compat before picking a Vitest version; co-locate as `*.spec.ts`/`*.test.ts`.
-- Gotchas: `pnpm-workspace.yaml` lists `apps/*` but no `apps/` dir; frontend `prepare: panda codegen`, server `postinstall: prisma generate`; `SyncPlugin` has `console.log` noise + suspected dead dirty-text upsert path + `exhaustive-deps` warning — all for P1.4, see Backlog.
-- Environment: dev stack is **running** (`docker compose up -d` verified: postgres host 7100 healthy, server :3000, app :1338). DB volume holds 4 pre-existing "New page" rows from August (schema already migrated). After any dependency change, rebuild containers (`docker compose up -d --build`).
-- Working tree has uncommitted P0.2 work + port remap — commit all now (never push).
+- Start with **P1.1 Schema: hierarchy, icon, archive** — add `Page.parentId/iconType/iconValue/archivedAt/position` + `Block.childPageId` (+ keep `searchableText` per D4, keep `parentId`/`Folder` dormant per D1–D2), additive `BlockType` values per D3, migration with backfill defaults. Verify on the live DB (host 7100, has Aug data) AND document the fresh-DB path.
+- Gotchas: `pnpm-workspace.yaml` lists `apps/*` but no `apps/` dir; dev containers were built before vitest was added — tests run on host, no rebuild needed unless container `node_modules` matter; `SyncPlugin` rework waits for P1.4 (see Backlog).
+- Environment: dev stack is **running** (postgres host 7100 healthy, server :3000, app :1338).
+- Working tree has uncommitted P0.3 work — offer to commit (never push).
