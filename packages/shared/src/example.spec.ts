@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Post } from "./example";
+import type { Post } from "./example.js";
 
 describe("shared smoke", () => {
   it("resolves shared types", () => {

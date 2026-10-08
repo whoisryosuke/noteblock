@@ -1,2 +1,2 @@
-export type * from "./generated/prisma/index";
-export * from "./example";
+export type * from "./generated/prisma/index.js";
+export * from "./example.js";

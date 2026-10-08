@@ -237,6 +237,9 @@ importers:
 
   packages/shared:
     devDependencies:
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.2
       vitest:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.13.3)(vite@8.2.1)
@@ -9535,7 +9538,7 @@ packages:
       browserslist: 4.28.8
       chrome-trace-event: 1.0.4
       enhanced-resolve: 5.24.5
-      es-module-lexer: 2.3.1
+      es-module-lexer: 2.3.2
       eslint-scope: 5.1.1
       events: 3.3.0
       graceful-fs: 4.2.11

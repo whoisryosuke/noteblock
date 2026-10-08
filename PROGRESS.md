@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P1.1 done)_
+**Last updated:** _2026-10-08 by agent (P1.2 done)_
 **Current phase:** Phase 1 — Data model & page hierarchy
-**Current task:** P1.2 (next)
+**Current task:** P1.3 (next)
 
 ---
 
@@ -59,7 +59,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 ### Phase 1 — Data model & page hierarchy
 
 - [x] **P1.1** Schema: hierarchy, icon, archive
-- [ ] **P1.2** Shared types & block registry
+- [x] **P1.2** Shared types & block registry
 - [ ] **P1.3** Pages API
 - [ ] **P1.4** Block persistence handles `child_page` and archiving
 
@@ -128,7 +128,7 @@ _Concrete paths and facts only — no speculation. Audited 2026-10-08._
 | Panda preset location & token names                 | Preset `tuningWavesPreset` in `packages/design/src/preset.ts` (re-exported as `oatMilkPreset` naming mismatch in `packages/design/panda.config.ts`). Tokens: `src/tokens/{tokens,colors,spacing,sizes,typography,breakpoints,borders,shadows,keyframes,containers,aspect-ratios}.ts`; semantic colors `tomato…gold/ruby/iris/jade + gray/mauve/slate/sage/olive/sand/bronze` with `1-12 + alpha-1-12`, `base/_dark` pairs; numeric spacing scale `0-96`; breakpoints `sm640/md768/lg1024/xl1536/2xl1800`; fonts `body=Instrument Sans Variable, mono=IBM Plex Mono`. Frontend consumes via `packages/frontend/panda.config.ts` (`presets:[preset]`, `outdir: styled-system`, `globalCss body {bg gray.1, color gray.12}`); `Editor.tsx` uses `css()` from `styled-system/css`. Design package exports only `Button` from `src/ui/index.ts`. |
 | Router / route files                                | TanStack Router (`@tanstack/react-router@^1.170.31`, plugin in `vite.config.ts`). Routes: `src/routes/__root.tsx` (wraps `layouts/Layout.tsx` → `AppWrapper theme="dark"` + `TopBar` + `Content`), `src/routes/index.tsx`, `src/routes/page/$pageId.tsx` → `screens/Page/PageScreen.tsx` → `PageContent.tsx` → `Editor`. Generated `src/routeTree.gen.ts`. Unused Vite template `src/App.tsx` still present. |
 | Data fetching library                               | Hand-rolled `fetch` wrappers: `src/services/api/{page,block,shared}.ts` + `src/constants/api.ts`. No TanStack Query installed. `jotai@^2.20.2` is a dep but **unused** (zero imports). `handleResponse` throws on non-OK. Confirmed bugs: `page.ts:32 findOne` fetches `${API_BASE_URL}/${id}` (missing `pages/`); `constants/api.ts:1` hardcodes `http://localhost:3000/` (ignores `API_URL` env from compose); `block.controller.ts:24-53` `@Get(':id')` before `@Get('page/:pageId')` shadows the latter; `Editor.tsx:32` hardcoded `background:"deepskyblue"`. |
-| Test runners                                        | `server`: Jest 30 (`package.json:65-81` + `moduleNameMapper ^src/`, `rootDir: src`, `testRegex: .*\.spec\.ts$`, 8 specs incl. mocked DI) + `test/jest-e2e.json` supertest e2e. `frontend`: Vitest 5 (`vitest run`, co-located `*.spec.ts`, 1 spec: `constants/api.spec.ts`); `shared`: Vitest 5 (`vitest run`, 1 spec: `example.spec.ts`). No vitest config files (defaults: node env). No Testing Library (not needed until component tests land). `design`: no runner, no tests. `pnpm test` from root runs all three. `frontend` lint is `oxlint`; `server` is eslint+prettier. |
+| Test runners                                        | `server`: Jest 30 (8 specs incl. mocked DI) + `test/jest-e2e.json` supertest e2e. `frontend`: Vitest 5 (1 spec). `shared`: Vitest 5 + `tsc --noEmit` (`tsconfig.json`, TS ~6.0.2) — 4 specs / 12 tests (`blocks`: registry + kind↔type maps; `text`: nested/formatting/code/empty/JSON-string; `pages`: DTO shapes). No Testing Library (not needed until component tests). `design`: no runner. `pnpm test` from root runs all three. |
 | Docker services                                     | `docker-compose.yml`: `postgres:16` (**host 7100 → container 5432**, remapped per user — host 5432 belongs to another project), `server` (Dockerfile target `server`, 3000, in-container `DATABASE_URL` via `postgres:5432`), `app` (Dockerfile target `app`, `serve -s dist`, 5173→1338 host). `docker-compose.override.yml` (dev): server target `dev` + mounts `server/src,shared/src`; app target `dev` (`pnpm --filter frontend dev --host`, 1338), `VITE_API_URL=http://localhost:3000/`, `env_file: ./packages/frontend/.env` (`required:false`), mounts `frontend/src,public,shared/src,design/src`. Host-side DB URL uses `localhost:7100` (`packages/server/.env`, gitignored). No Dockerfiles at repo root; per-package Dockerfiles (`packages/{server,frontend}/Dockerfile`). |
 
 ---
@@ -156,6 +156,10 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P1.1 | Enum values named `HEADING_1/HEADING_2` (not PLAN's illustrative `HEADING1/2`); **no `text` column added** (D4: `searchableText` is the projection) | UPPER_SNAKE matches existing `BlockType` style. D4 applied: migration adds zero text columns; `searchableText` got a doc comment instead. |
 | 2026-10-08 | P1.1 | `shadowDatabaseUrl` added to `prisma.config.ts` (via `SHADOW_DATABASE_URL`, scratch `notesdb_shadow` DB) | Prisma 7 requires it for `migrate diff` on a migrations dir; non-interactive shell also rejects `migrate dev --create-only`, so the migration was authored via `migrate diff` SQL + hand-added backfill, applied with `migrate deploy`. Multi-value `ALTER TYPE ADD VALUE` applies fine in one transaction on PG16. |
 | 2026-10-08 | P1.1 | Extended `BLOCK_TYPE_TO_LEXICAL` with `custom-heading-1/2`, `custom-code`, `custom-child-page` placeholders | New enum values broke the exhaustive `Record<BlockType, string>` type. Same convention as existing unimplemented entries (`custom-list`, …); real nodes land in P2.2–P2.6. No behavior change (`blockTypeToLexicalType` currently unused). |
+| 2026-10-08 | P1.2 | New shared modules exposed ONLY via deep subpaths (`shared/blocks`, `shared/pages`, `shared/text`); `"."`/`"./types"` entries untouched | Proven failure: Node type-stripping (which nest dev/prod uses to load `shared` sources) does NOT map the TS-nodenext `.js`-suffix fiction — `export * from "./blocks.js"` in `index.ts` crashed at runtime. Deep subpaths resolve to explicit `.ts` files, which type-stripping loads. Verified in all three runtimes (ts-jest, vitest, plain node host+container). Convention: runtime imports use deep paths; `"."`/`"./types"` stay legacy (generated + example). |
+| 2026-10-08 | P1.2 | `"type": "module"` added to `shared/package.json` (+ `.js` suffixes on `types.ts`/`example.spec.ts` imports) | Without it Node reparses `.ts` with a MODULE_TYPELESS warning (nondeterministic); with it, loading is deterministic and warning-free (verified). Side effect: nodenext tsc (TS2835) now requires explicit extensions on ALL relative imports — fixed the two pre-existing extensionless ones. Rebuilt dev images (manifests are baked, only `src` is mounted). |
+| 2026-10-08 | P1.2 | `shared` gains `tsconfig.json` (strict, `erasableSyntaxOnly`, `types: []`) + `typecheck` script + TS ~6.0.2 devDep; DTOs are types-only, runtime validation deferred to P1.3 | `satisfies` maps and specs need a real typecheck (vitest only transpiles). `erasableSyntaxOnly` guards the Node type-stripping constraint (no enums/namespaces). No validation lib added — P1.3 decides (likely zod) when the 4xx requirement lands. No `verbatimModuleSyntax` (shared has no `"type"`… now module; dropped earlier to avoid CJS/ESM friction — erasable check suffices). |
+| 2026-10-08 | P1.2 | `extractPlainText`: `link`/`autolink` inline, all other elements block separators | First version split linked text onto its own lines (caught by test). Lexical's only inline container elements are link/autolink (text-like nodes carry `text`); unknown elements default to block separators (safer for search: never glues unrelated blocks). |
 
 ---
 
@@ -231,6 +235,21 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
 
+### 2026-10-08 — agent — P1.2
+
+**Goal:** Shared registry, page DTOs, `extractPlainText` + tests, importable from both sides.
+**Outcome:** done.
+**Changes:**
+
+- `shared/src/blocks.ts` — `BLOCK_TYPES` (7 v1 kinds per §3.3), `BlockKind`, `BLOCK_KIND_TO_BLOCK_TYPE` (exhaustive `satisfies`), `BLOCK_TYPE_TO_KIND` (partial; legacy dormant unmapped).
+- `shared/src/text.ts` — `extractPlainText` (text nodes, linebreaks, block separators, inline link/autolink, JSON-string input, defensive empties).
+- `shared/src/pages.ts` — `PageIcon`, `PageSummary`, `PageTreeNode`, `CreatePageDto`, `UpdatePageDto` (types-only; runtime validation in P1.3).
+- `shared/package.json` — deep-subpath exports (`./blocks|./pages|./text`), `"type": "module"`, vitest + TS ~6.0.2 devDeps, `test` + `typecheck` scripts; new `shared/tsconfig.json` (strict, erasableSyntaxOnly).
+- `shared/src/*.spec.ts` — 12 tests (registry shape/maps, extractor cases incl. link-nesting bug caught, DTO shapes); `types.ts`/`example.spec.ts` import suffixes fixed for nodenext ESM.
+  **Verification:** shared vitest 12/12; `pnpm typecheck/lint/test/build` all pass; deep-path resolution proven in ts-jest (temp spec), vitest (temp spec), plain node host v24 + container v22 (temp scripts, all deleted); dev images rebuilt (manifest staleness lesson) and stack re-verified (`/pages` → 4 rows, route order correct in boot log).
+  **Decisions:** P1.2 rows (deep-path convention, type:module, shared tsconfig, DTO deferral, inline-container rule).
+  **Follow-ups:** P1.3 (Pages API + validation choice + `position` required/server-generated + integration tests); remember container rebuild after any `package.json`/dep change (only `src` is mounted).
+
 ### 2026-10-08 — agent — P1.1
 
 **Goal:** Schema: hierarchy, icon, archive + `childPageId` + enum additions, migrated both ways.
@@ -288,7 +307,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P1.2 Shared types & block registry** — `BLOCK_TYPES` registry (§3.3), `PageSummary/PageTreeNode/PageIcon` + DTO schemas, `extractPlainText(serializedLexicalJson)` with unit tests (nested, formatting, code, empty). Both `frontend` and `server` must import from `shared`.
-- Gotchas: shared `index.ts` currently re-exports only the generated client while `types.ts` re-exports generated + example — reconcile exports when adding the registry (P1.2). Dev stack still running (7100/3000/1338).
-- Environment: dev stack is **running** (postgres host 7100 healthy, server :3000, app :1338).
-- Working tree has uncommitted P1.1 work — offer to commit (never push).
+- Start with **P1.3 Pages API** — `GET tree/children/:id`, `POST` (+transactional `child_page` block), `PATCH`, `DELETE` (archive subtree), `POST restore`; invalid input → 4xx; integration tests. Decide validator (likely zod — check what's installed first) and server `position` keygen (needs `fractional-indexing` on server — justify the dep); `position` becomes required. Imports from `shared/blocks|pages|text` deep paths (proven pattern).
+- Gotchas: dev images are fresh (rebuilt for P1.2 manifest); rebuild again after any dep/manifest change. Dev stack running (7100/3000/1338).
+- Working tree has uncommitted P1.2 work — commit `feat(shared): block registry, page DTOs, extractPlainText (P1.2)` (never push).
