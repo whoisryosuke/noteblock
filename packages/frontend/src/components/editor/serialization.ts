@@ -10,6 +10,10 @@ const LEXICAL_TO_BLOCK_TYPE: Record<string, BlockType> = {
 
 const BLOCK_TYPE_TO_LEXICAL: Record<BlockType, string> = {
   PARAGRAPH: "custom-paragraph",
+  HEADING_1: "custom-heading-1",
+  HEADING_2: "custom-heading-2",
+  CODE: "custom-code",
+  CHILD_PAGE: "custom-child-page",
   LIST: "custom-list",
   TODO: "custom-todo",
   IMAGE: "custom-image",

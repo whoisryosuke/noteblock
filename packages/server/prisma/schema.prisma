@@ -25,10 +25,51 @@ model Page {
   // Pages can be inside a folder
   folderId    String?
   folder    Folder?   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  /// Nesting (§3.1 hybrid model): a child page is BOTH a Page row with
+  /// `parentId` AND a `child_page` block inside the parent's content.
+  /// Single source of truth for ordering: top-level pages by
+  /// `Page.position` (fractional index); nested pages by the position of
+  /// their `child_page` block in the parent. Never add a sibling
+  /// `position` for nested pages.
+  parentId String?
+  parent   Page?   @relation("PageHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children Page[]  @relation("PageHierarchy")
+
+  /// The `child_page` block (in some parent's content) that embeds this page, if any.
+  childBlock Block? @relation("ChildPageReference")
+
+  /// Emoji icon for now (`EMOJI`); `IMAGE` will extend `PageIconType`.
+  /// Render via a single `PageIcon` component. Null = no icon (fallback glyph).
+  iconType  PageIconType?
+  iconValue String?
+
+  /// Soft delete: set = archived (hidden from sidebar + search, with descendants).
+  /// Null = visible. Re-adding the `child_page` block unarchives.
+  archivedAt DateTime?
+
+  /// Fractional-index key for top-level ordering (same technique as
+  /// `Block.order`). Nullable as a P1.1→P1.3 interim: the migration backfills
+  /// existing rows, but page creation does not mint keys yet — P1.3 makes
+  /// this required and server-generated.
+  position String?
+
+  @@index([parentId])
+  @@index([archivedAt])
+}
+
+/// Icon storage is split in two columns so a second type (IMAGE) can be
+/// added without touching existing rows. Only `EMOJI` in v1.
+enum PageIconType {
+  EMOJI
 }
 
 enum BlockType {
   PARAGRAPH
+  HEADING_1
+  HEADING_2
+  CODE
+  CHILD_PAGE
   LIST
   TODO
   IMAGE
@@ -56,7 +97,15 @@ model Block {
 
   // Extract searchable metadata from JSON into quick full-text search
   // @TODO: Replace with dedicated search engine
+  /// Plain-text projection of `content` (the plan's `Block.text` — kept under
+  /// the existing column name per P0.1/D4). Written on every block upsert via
+  /// the shared `extractPlainText` helper (P1.2); basis for FTS in P5.1.
   searchableText String?
+
+  /// The page embedded by this block, when `type` is `CHILD_PAGE`.
+  /// Unique: a page is embedded at most once. Re-adding the block unarchives.
+  childPageId String? @unique
+  childPage   Page?   @relation("ChildPageReference", fields: [childPageId], references: [id], onDelete: Cascade)
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

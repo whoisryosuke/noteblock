@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P0.3 done — Phase 0 complete)_
+**Last updated:** _2026-10-08 by agent (P1.1 done)_
 **Current phase:** Phase 1 — Data model & page hierarchy
-**Current task:** P1.1 (next)
+**Current task:** P1.2 (next)
 
 ---
 
@@ -58,7 +58,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 ### Phase 1 — Data model & page hierarchy
 
-- [ ] **P1.1** Schema: hierarchy, icon, archive
+- [x] **P1.1** Schema: hierarchy, icon, archive
 - [ ] **P1.2** Shared types & block registry
 - [ ] **P1.3** Pages API
 - [ ] **P1.4** Block persistence handles `child_page` and archiving
@@ -117,7 +117,7 @@ _Concrete paths and facts only — no speculation. Audited 2026-10-08._
 | Package names / paths                               | Root `your-app-monorepo` (private). Workspaces `packages/*` only (`pnpm-workspace.yaml` lists `apps/*` too but no `apps/` dir exists): `server` (`packages/server`), `frontend` (`packages/frontend`), `shared` (`packages/shared`), `design` (`packages/design`). |
 | Root scripts                                        | Root now has `dev` (parallel `frontend dev` + `server start:dev`), `build`/`typecheck`/`lint`/`test` (each `pnpm -r --if-present …`), `db:generate` (→ `server db:generate`), plus existing `start:*`. `server` gained `typecheck` (`tsc --noEmit`) and non-mutating `lint` (`lint:fix` = old `--fix` behavior); `frontend` gained `typecheck` (`tsc -b`). |
 | DB provider                                         | **Postgres.** `datasource db { provider = "postgresql" }` (`packages/server/prisma/schema.prisma:7-9`); `docker-compose.yml` runs `postgres:16` (`notesdb`, user/pass `app`). `PrismaService` uses `@prisma/adapter-pg` with `DATABASE_URL` (`packages/server/src/prisma/prisma.service.ts`). So PLAN §3.6 Postgres FTS plan stands. |
-| Prisma schema location                              | `packages/server/prisma/schema.prisma`; config `packages/server/prisma.config.ts`; migrations in `packages/server/prisma/migrations/` (`20260817210731_init`, `20260817213504_optional_folder`). Generated client output to `packages/shared/src/generated/prisma` (checked in). |
+| Prisma schema location                              | `packages/server/prisma/schema.prisma`; config `packages/server/prisma.config.ts` (+ `SHADOW_DATABASE_URL` → scratch `notesdb_shadow` DB for migrate tooling); migrations in `packages/server/prisma/migrations/` (`20260817210731_init`, `20260817213504_optional_folder`, `20261008010701_page_hierarchy`). Generated client output to `packages/shared/src/generated/prisma` (**gitignored**, regen via `pnpm db:generate` / postinstall). |
 | Key models (Page, Block, …)                         | `Folder { id, title, pages, createdAt }`; `Page { id, title, blocks, createdAt, updatedAt, folderId? → Folder? onDelete Cascade }` — **no** `parentId/iconType/iconValue/archivedAt/position`. `Block { id, pageId→Page Cascade, parentId? self-relation onDelete SetNull, type: BlockType, content: Json, order: String, searchableText: String?, createdAt, updatedAt }` — **no** `childPageId/text`. `BlockType` enum: `PARAGRAPH, LIST, TODO, IMAGE, VIDEO, BOOKMARK, CALLOUT, QUOTE`. `Page.folderId` was NOT NULL in init migration, made optional by `20260817213504_optional_folder`. |
 | Lexical version                                     | `lexical@^0.49.0`, `@lexical/react@^0.49.0`, `@lexical/rich-text@^0.49.0` (`packages/frontend/package.json:17,21-22`). No `@lexical/code`, `@lexical/markdown`, `@lexical/list` installed. |
 | Lexical plugins in use                              | `RichTextPlugin`, `HistoryPlugin`, `AutoFocusPlugin`, `DraggableBlockPlugin_EXPERIMENTAL` (anchor=container div, `::` menu stub, target-line div) — all in `packages/frontend/src/components/editor/Editor.tsx:4-13,88-118`. Custom `SyncPlugin` + `HydratePlugin` (`plugins/`). No markdown/shortcut, code-highlight, list, or slash-command plugins. |
@@ -152,6 +152,10 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P0.2 | Compose override: `API_URL` → `VITE_API_URL: http://localhost:3000/`; `env_file` → `./packages/frontend/.env`; `constants/api.ts` reads `VITE_API_URL` (fallback `API_URL`, then localhost) with trailing-slash normalization | PLAN fix P0.2: Vite only exposes `VITE_*` to client code, and the browser cannot resolve the in-docker hostname `server` — value had to be `localhost` to preserve today's working behavior. `findOne` now uses `API_ENDPOINT_URL` (`…/pages/:id`); block `page/:pageId` route declared before `:id`; drag target line uses `blue.9` token. |
 | 2026-10-08 | P0.2 | Postgres host port remapped `5432` → **`7100`** (`docker-compose.yml` only; container port unchanged) | Per user request: host 5432 is held by another project's postgres. Server's in-container `DATABASE_URL` (`postgres:5432`) untouched. Host-side `.env`/`.env.example` updated to `localhost:7100`. Verified `docker compose up -d`: postgres healthy, server + app respond, `/pages` round-trips through the DB. |
 | 2026-10-08 | P0.3 | Vitest 5 (`^5.0.3`) in `frontend`+`shared`, `test: vitest run`, co-located `*.spec.ts`, no config files, no Testing Library | Latest Vitest declares `vite ^6.4 \|\| ^7 \|\| ^8` peer — compatible with repo `vite ^8.2.0` (verified via `pnpm view`). Defaults (node env, default include) suffice for trivial + upcoming pure-logic/node tests; add `jsdom`/Testing Library only when component tests land (P2/P3). Spec naming follows the existing server `*.spec.ts` convention. |
+| 2026-10-08 | P1.1 | `Page.position` is **nullable as a P1.1→P1.3 interim** (backfilled for old rows; NOT NULL + server keygen in P1.3) | Column must exist with backfilled keys, but no creation path mints fractional keys yet. Required-now would break `PageCreateInput` call sites and force P1.3 generation logic early. Documented in schema comment. |
+| 2026-10-08 | P1.1 | Enum values named `HEADING_1/HEADING_2` (not PLAN's illustrative `HEADING1/2`); **no `text` column added** (D4: `searchableText` is the projection) | UPPER_SNAKE matches existing `BlockType` style. D4 applied: migration adds zero text columns; `searchableText` got a doc comment instead. |
+| 2026-10-08 | P1.1 | `shadowDatabaseUrl` added to `prisma.config.ts` (via `SHADOW_DATABASE_URL`, scratch `notesdb_shadow` DB) | Prisma 7 requires it for `migrate diff` on a migrations dir; non-interactive shell also rejects `migrate dev --create-only`, so the migration was authored via `migrate diff` SQL + hand-added backfill, applied with `migrate deploy`. Multi-value `ALTER TYPE ADD VALUE` applies fine in one transaction on PG16. |
+| 2026-10-08 | P1.1 | Extended `BLOCK_TYPE_TO_LEXICAL` with `custom-heading-1/2`, `custom-code`, `custom-child-page` placeholders | New enum values broke the exhaustive `Record<BlockType, string>` type. Same convention as existing unimplemented entries (`custom-list`, …); real nodes land in P2.2–P2.6. No behavior change (`blockTypeToLexicalType` currently unused). |
 
 ---
 
@@ -227,6 +231,21 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
 
+### 2026-10-08 — agent — P1.1
+
+**Goal:** Schema: hierarchy, icon, archive + `childPageId` + enum additions, migrated both ways.
+**Outcome:** done.
+**Changes:**
+
+- `packages/server/prisma/schema.prisma` — `Page.parentId/parent(children)` self-relation + `@@index([parentId])`, `PageIconType{EMOJI}` + `iconType/iconValue?`, `archivedAt?` + index, `position?` (nullable interim), `childBlock?` back-relation; `Block.childPageId? @unique` + relation; `BlockType += HEADING_1/HEADING_2/CODE/CHILD_PAGE`; `///` comments capture the §3.1 ordering rule.
+- `packages/server/prisma/migrations/20261008010701_page_hierarchy/migration.sql` — canonical `migrate diff` SQL + hand-added `position` backfill (`LPAD(row_number,8)` in `createdAt` order; sorts before future `a0…` keys).
+- `packages/server/prisma.config.ts` (+`.env`/`.env.example`, gitignored actual) — `shadowDatabaseUrl` for migrate tooling.
+- `packages/frontend/src/components/editor/serialization.ts` — map extended for new enum values.
+- `shared/src/generated/prisma` — client regenerated.
+  **Verification:** `migrate deploy` on live DB (4 existing rows → positions `00000001–04`, FKs/indexes/enum values confirmed via psql); fresh `notesdb_fresh` → all 3 migrations apply, then dropped; `pnpm typecheck/lint/test/build` all pass.
+  **Decisions:** P1.1 rows (nullable-position interim, enum naming, D4 no-`text`-column, shadow DB, serialization placeholders).
+  **Follow-ups:** P1.3 makes `position` required + server-generated; P1.2 adds `extractPlainText` writing to `searchableText`.
+
 ### 2026-10-08 — agent — P0.3
 
 **Goal:** Test scaffolding: Vitest for `frontend`+`shared`, one trivial test per package, runnable from root.
@@ -269,7 +288,7 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P1.1 Schema: hierarchy, icon, archive** — add `Page.parentId/iconType/iconValue/archivedAt/position` + `Block.childPageId` (+ keep `searchableText` per D4, keep `parentId`/`Folder` dormant per D1–D2), additive `BlockType` values per D3, migration with backfill defaults. Verify on the live DB (host 7100, has Aug data) AND document the fresh-DB path.
-- Gotchas: `pnpm-workspace.yaml` lists `apps/*` but no `apps/` dir; dev containers were built before vitest was added — tests run on host, no rebuild needed unless container `node_modules` matter; `SyncPlugin` rework waits for P1.4 (see Backlog).
+- Start with **P1.2 Shared types & block registry** — `BLOCK_TYPES` registry (§3.3), `PageSummary/PageTreeNode/PageIcon` + DTO schemas, `extractPlainText(serializedLexicalJson)` with unit tests (nested, formatting, code, empty). Both `frontend` and `server` must import from `shared`.
+- Gotchas: shared `index.ts` currently re-exports only the generated client while `types.ts` re-exports generated + example — reconcile exports when adding the registry (P1.2). Dev stack still running (7100/3000/1338).
 - Environment: dev stack is **running** (postgres host 7100 healthy, server :3000, app :1338).
-- Working tree has uncommitted P0.3 work — offer to commit (never push).
+- Working tree has uncommitted P1.1 work — offer to commit (never push).
