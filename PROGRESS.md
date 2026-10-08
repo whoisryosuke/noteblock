@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P1.3 done)_
-**Current phase:** Phase 1 — Data model & page hierarchy
-**Current task:** P1.4 (next)
+**Last updated:** _2026-10-08 by agent (P1.4 done — Phase 1 complete)_
+**Current phase:** Phase 2 — Block nodes
+**Current task:** P2.1 (next)
 
 ---
 
@@ -61,7 +61,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 - [x] **P1.1** Schema: hierarchy, icon, archive
 - [x] **P1.2** Shared types & block registry
 - [x] **P1.3** Pages API
-- [ ] **P1.4** Block persistence handles `child_page` and archiving
+- [x] **P1.4** Block persistence handles `child_page` and archiving
 
 ### Phase 2 — Block nodes
 
@@ -165,6 +165,9 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P1.3 | Restore is subtree-symmetric; DELETE/restore idempotent; GET detail returns archived pages | Undo-of-archive must restore the same subtree. Idempotency keeps sidebar "Undo" toast trivial (P3.5). Detail includes archived (UI decides fallback) with full ancestor breadcrumb. |
 | 2026-10-08 | P1.3 | Custom `test/ts-transformer.js` (tsc transpile, decorator metadata on) for BOTH jest configs; e2e specs live in `src/**/*.e2e-spec.ts`; `test:e2e` = testRegex override; `jest-e2e.json` rewritten minimal | Root cause (proven by experiments): ts-jest's project-scoped transform silently skips workspace `shared/*.ts` (all green unit runs rode on a stale transform cache I deleted). Scope-free transpile cannot refuse; type safety stays in `pnpm typecheck`. Also handles pure-ESM `fractional-indexing`. `*.e2e-spec.ts` never matches unit `.*\.spec\.ts$`, so `pnpm test` stays DB-free. Old `test/app.e2e-spec.ts` moved to `src/` (greeting fixed) — `test/` now holds only config + transformer. |
 | 2026-10-08 | P1.3 | HydratePlugin: skip unknown block types + prime order map from loaded blocks only | Until P2.6 registers `ChildPageNode`, a `child_page` block would crash `parseEditorState` for the whole parent page — and worse, sync would see the skipped block as "deleted" and hard-remove it. Temporary allowlist, replaced by the registry in P2.7. |
+| 2026-10-08 | P1.4 | Block writes go through `prepare`-style validation in `BlockService`: registry-strict types, `searchableText` always server-computed, flat `childPageId` contract | Prisma `BlockCreateInput` has no `childPageId` scalar (relation-only), so the service/DTOs use `BlockUnchecked*` inputs (flat sync contract); `SyncPlugin` now sends `pageId` instead of `page:{connect}`. Unknown types (incl. dormant `LIST` etc.), missing targets (404), and link/type mismatches are 400. Server ignores client-sent `searchableText`. |
+| 2026-10-08 | P1.4 | Link lifecycle: keep-on-omission, archive-on-unlink, restore-on-link | Same-type upserts without the field keep the stored link (reorder-safe); converting TO `child_page` requires an explicit target; converting AWAY drops the link and archives the old target; DELETE removes the row + archives. Archive/restore reuse `PagesService` (no duplication). Non-atomic across the two steps by design (validated first; retryable). GET `/blocks/:id` now 404s on missing (was 200-null). |
+| 2026-10-08 | P1.4 | Unit + e2e jest configs share the transpile-only `test/ts-transformer.js` | Proving the P1.3 cache theory: after cache deletion, unit failed identically — ts-jest never transformed workspace sources here. Both configs now use the scope-free transpiler (types via `pnpm typecheck`). Also handles ESM-only `fractional-indexing`. |
 
 ---
 
@@ -239,6 +242,21 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P1.4
+
+**Goal:** Block sync lifecycle: registry validation, server-computed text, child_page archive/restore.
+**Outcome:** done.
+**Changes:**
+
+- `server/block/block.service.ts` — all writes validate type-in-registry (400s), compute `searchableText` server-side, enforce the flat `childPageId` contract, archive-on-unlink / restore-on-link (reusing `PagesService`), 404 on missing rows (P2025 mapped).
+- `server/block/block.controller.ts` — Unchecked DTOs, `GET :id` 404s, `@HttpCode(200)` on upsert.
+- `server/block/blocks.e2e-spec.ts` — 4 tests: text per all 7 kinds, 4×400 rejections, remove→archive + re-add→restore (same + fresh id), retarget/unlink archiving, delete-404.
+- `frontend` — `SyncPlugin` sends flat `pageId` (matches Unchecked contract).
+- `server/package.json` jest block + `test/jest-e2e.json` — both use `test/ts-transformer.js`; e2e `--runInBand` (shared test DB).
+  **Verification:** e2e 10/10 (incl. pre-existing pages suite); `pnpm typecheck/lint/test/build` green. Real bugs caught by tests: unique-link violation (fixed test design around auto-created links), upsert-201 vs helper-200 (explicit HttpCode), parallel-worker DB pollution (runInBand).
+  **Decisions:** P1.4 rows (flat contract, lifecycle semantics, transformer unification).
+  **Follow-ups:** P2.6 `SyncPlugin` must send top-level `childPageId` for child-page nodes (contract documented); archive/restore are sequential ops (validated first).
 
 ### 2026-10-08 — agent — P1.3
 
@@ -329,6 +347,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P1.4 Block persistence handles `child_page` and archiving** — block sync writes `searchableText` on every upsert, rejects unknown types via the registry, archives on `child_page` removal, unarchives on re-add. Likely touches `block.service.ts` (upsert path) + `SyncPlugin`. Integration tests for remove→archived, re-add→restored, text population per type.
-- Gotchas: dev images are fresh; e2e DB is `notesdb_test` (truncate in specs); unit+e2e both use the transpile transformer (types via `pnpm typecheck`); server runtime imports shared via deep paths.
-- Working tree has uncommitted P1.3 work — commit `feat(pages): tree/children/detail/create/archive/restore API with validation (P1.3)` (never push).
+- Start with **P2.1 Node base & ID preservation utility** — shared block-ID helper/mixin, `exportJSON`/`importJSON` base fields, `$convertBlock` (single-update, ID+content preserving); fix the two `ParagraphNode` bugs (`exportBlock` self-recursion, `importJSON` dropping children). Unit tests for every text-like conversion pair + single-undo.
+- Gotchas: Lexical 0.49.0 — check installed types before writing nodes; follow `CustomParagraphNode` patterns. `SyncPlugin` must send `childPageId` for future child-page nodes (P2.6). Dev stack running; e2e DB `notesdb_test`.
+- Working tree has uncommitted P1.4 work — commit `feat(blocks): child_page lifecycle, registry validation, server text (P1.4)` (never push).

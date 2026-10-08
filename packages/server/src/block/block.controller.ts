@@ -7,6 +7,8 @@ import {
   Param,
   Delete,
   Query,
+  HttpCode,
+  NotFoundException,
 } from '@nestjs/common';
 import { BlockService } from './block.service';
 import type { Prisma } from 'shared';
@@ -28,19 +30,22 @@ export class BlockController {
 
   @Get(':id')
   async findOne(@Param('id') id: string) {
-    // Wraps the ID into the format Prisma expects for unique lookups
-    return this.blocksService.block({ id });
+    const block = await this.blocksService.block({ id });
+    if (!block) {
+      throw new NotFoundException(`Block ${id} not found`);
+    }
+    return block;
   }
 
   @Post()
-  async create(@Body() createBlockDto: Prisma.BlockCreateInput) {
+  async create(@Body() createBlockDto: Prisma.BlockUncheckedCreateInput) {
     return this.blocksService.createBlock(createBlockDto);
   }
 
   @Patch(':id')
   async update(
     @Param('id') id: string,
-    @Body() updateBlockDto: Prisma.BlockUpdateInput,
+    @Body() updateBlockDto: Prisma.BlockUncheckedUpdateInput,
   ) {
     return this.blocksService.updateBlock({
       where: { id },
@@ -54,8 +59,10 @@ export class BlockController {
   }
 
   @Post('upsert')
+  @HttpCode(200)
   async upsert(
-    @Body() createBlockDto: Prisma.BlockCreateInput & { id: string },
+    @Body()
+    createBlockDto: Prisma.BlockUncheckedCreateInput & { id: string },
   ) {
     return this.blocksService.upsertBlock(createBlockDto);
   }

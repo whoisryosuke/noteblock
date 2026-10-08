@@ -46,11 +46,7 @@ export default function SyncPlugin({ pageId, orderMapRef }: Props) {
     blocksService
       .upsert({
         id: blockId,
-        page: {
-          connect: {
-            id: pageId,
-          },
-        },
+        pageId,
         type: lexicalTypeToBlockType(serialized.type),
         content: serialized as InputJsonValue,
         order,

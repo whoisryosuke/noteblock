@@ -7,10 +7,11 @@ const API_ENDPOINT_URL = `${API_BASE_URL}blocks`;
 export const blocksService = {
   /**
    * POST /blocks/upsert
-   * Creates or updates a block keyed by its id.
+   * Creates or updates a block keyed by its id. Flat sync contract:
+   * foreign keys as scalars (no nested `connect` objects).
    */
   async upsert(
-    data: Prisma.BlockCreateInput & { id: string },
+    data: Prisma.BlockUncheckedCreateInput & { id: string },
   ): Promise<Block> {
     const response = await fetch(`${API_ENDPOINT_URL}/upsert`, {
       method: "POST",
