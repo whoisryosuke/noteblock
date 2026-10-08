@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P2.1 done)_
+**Last updated:** _2026-10-08 by agent (P2.2 done)_
 **Current phase:** Phase 2 — Block nodes
-**Current task:** P2.2 (next)
+**Current task:** P2.3 (next)
 
 ---
 
@@ -66,7 +66,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 ### Phase 2 — Block nodes
 
 - [x] **P2.1** Node base & ID preservation utility
-- [ ] **P2.2** `HeadingNode` (H1, H2)
+- [x] **P2.2** `HeadingNode` (H1, H2)
 - [ ] **P2.3** `QuoteNode`
 - [ ] **P2.4** `CalloutNode`
 - [ ] **P2.5** `CodeNode`
@@ -171,6 +171,8 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P2.1 | `nodes/block.ts`: `createBlockId/getBlockId/setBlockId/readBlockId/stampBlockJSON/exportChildrenJSON/convertBlock`; `ParagraphNode` + `SyncPlugin` consolidated onto them | Lexical stays frontend-only (no Lexical dep in `shared`). `convertBlock(editor, source, factory)` owns its single `editor.update` (must be called outside one — nested updates queue silently); moves (never clones) children; copies format/indent/direction; returns the new key; rejects detached/root/non-element sources. |
 | 2026-10-08 | P2.1 | `importJSON`-drops-children is NOT a bug — no change made | Verified in installed Lexical 0.49.0 (`$parseSerializedNodeImpl` appends parsed children after `importJSON` returns). Round-trip test proves hydration restores id + full inline tree. The REAL bug was `exportBlock` self-recursion (→ stack overflow on any non-inline child) compounded by `exportJSON` leaving `children: []` — fixed by descending recursion. Fixture `clone()` must preserve `__key` (Lexical verifies in dev); same holds for `CustomParagraphNode.clone` (already correct). |
 | 2026-10-08 | P2.1 | Conversion matrix covers paragraph + 2 fixtures; single-update proven by update-listener counting | Real H1/H2/quote/callout/code nodes don't exist yet (P2.2–P2.5), so "every pair" is proven on the mechanism (9 pairs incl. identity) — P2.7 extends the matrix to all real node pairs. No `@lexical/history` dep added: 1 update ⇒ 1 history entry is framework contract; listener count asserts exactly 1. |
+| 2026-10-08 | P2.2 | Two classes (`CustomHeading1Node/H2`, one file) + single dispatching `replace` config; no `withKlass`; h3+ downgrades to H2 | Registration is keyed by replaced type — two configs would overwrite each other. `withKlass` can't cover two classes (and nothing subscribes to stock `HeadingNode`, verified in our src). Downgrade keeps pasted/markdown h3+ content persistent instead of crashing on an unregistered type. |
+| 2026-10-08 | P2.2 | `@lexical/markdown@0.49.0` added (exact); local `MarkdownPlugin` registers only `HEADING` | Shortcuts are an explicit Done-when bullet with no in-repo facility. Stock plugin component would drag in `@lexical/extension` too — direct `registerMarkdownShortcuts` needs just markdown. QUOTE/CODE transformers join in P2.3/P2.5. Styling via `theme.heading` Panda classes (semantic tokens, light/dark-safe). |
 
 ---
 
@@ -198,6 +200,7 @@ _Out-of-scope ideas and tech debt discovered along the way. Do not implement wit
 _Add as features land. Used for P6.3 and P7.\*._
 
 - [ ] _Create nested page 3 levels deep → appears in sidebar, breadcrumbs, and parent document_
+- [ ] _Type `# ` → H1 and `## ` → H2 in the editor → styled distinctly → reload persists → convert paragraph→heading→undo keeps content_
 - [ ] _Change page icon → updates sidebar, header, child-page block_
 - [ ] _Convert paragraph → each block type → undo → content intact_
 - [ ] _Search by title and by body text → navigate to result_
@@ -245,6 +248,22 @@ _Newest first. One entry per working session. Keep entries short and factual._
   **Verification:** `pnpm install` ok; `pnpm typecheck` pass (server+frontend); `pnpm lint` pass (0 errors, warnings logged); `pnpm test` 8/8 pass; `pnpm build` pass (server+frontend); `docker compose config` pass; `docker compose up -d` FAILED — host 5432 held by unrelated `social-media-queue-db-1`, cleaned up with `docker compose down`, logged under Verify Commands.
   **Decisions:** P0.2 rows in Decisions table (root script shape, lint split, jest mapper, spec mocks, frontend error sweep, compose `VITE_API_URL`).
   **Follow-ups:** P0.3 test scaffolding (vitest for `frontend`+`shared`); `SyncPlugin` rework in P1.4.
+
+### 2026-10-08 — agent — P2.2
+
+**Goal:** H1/H2 custom nodes with replace wiring, markdown shortcuts, styling, tests.
+**Outcome:** done.
+**Changes:**
+
+- `frontend/.../nodes/HeadingNode.ts` (new) — `CustomHeading1Node/H2` (fixed tags, block IDs, stamped JSON, key-preserving `clone`) + single dispatching `headingNodeConfig` (h3+ → H2 downgrade).
+- `frontend/.../nodes/HeadingNode.spec.ts` (new, 5 tests) — tag dispatch incl. downgrade, round-trip with tag/id/content, `# `/`## ` transformer creates our nodes, registry map coverage, real paragraph→heading conversion.
+- `frontend/.../plugins/MarkdownPlugin.tsx` (new) — registers stock `HEADING` transformer only.
+- `Editor.tsx` — registers nodes + config, `theme.heading` Panda classes (h1: size 7/bold, h2: size 6/semibold, heading font, gray.12), mounts `MarkdownPlugin`.
+- `serialization.ts` — `custom-heading-1/2` → `HEADING_1/2`; `HydratePlugin` allowlist extended.
+- Deps: `@lexical/markdown@0.49.0` (frontend); dev images rebuilt.
+  **Verification:** frontend 22/22; `pnpm typecheck/lint/test/build` green; e2e 10/10 after rebuild; app serves 200. DB persistence via the shared sync path (JSON shape covered by P1.4 blocks e2e); live keystroke/visual check left as a manual script.
+  **Decisions:** P2.2 rows (two-class design, markdown dep + local plugin, downgrade).
+  **Follow-ups:** P2.3 Quote (same recipe + `> ` transformer).
 
 ### 2026-10-08 — agent — P2.1
 
@@ -364,6 +383,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P2.2 `HeadingNode` (H1, H2)** — custom node extending Lexical's `HeadingNode`, stock replacement, Panda-token styling, round-trip + `#`/`##` shortcuts + DB persistence.
-- Gotchas: Lexical 0.49.0 heading API — check `HeadingNode`/`HeadingTagType` in installed sources; `clone()` must preserve key + blockId; register via `replace`; hydration allowlist in `HydratePlugin` must gain each new type (see P2.7). Dev stack running; e2e DB `notesdb_test`.
-- Working tree has uncommitted P2.1 work — commit `feat(editor): block helpers, convertBlock, ParagraphNode fixes (P2.1)` (never push).
+- Start with **P2.3 `QuoteNode`** — same recipe as P2.2 (extend stock `QuoteNode`, replace config, `> ` transformer joins `MarkdownPlugin`, Panda styling, round-trip spec).
+- Gotchas: check stock `QuoteNode` importJSON/exportJSON shape in installed `@lexical/rich-text`; extend the P2.1 conversion matrix with a real quote pair in P2.7 (not now). Dev stack running; e2e DB `notesdb_test`.
+- Working tree has uncommitted P2.2 work — commit `feat(editor): heading H1/H2 nodes with shortcuts (P2.2)` (never push).

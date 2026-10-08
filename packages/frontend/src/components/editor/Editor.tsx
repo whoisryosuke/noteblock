@@ -12,10 +12,16 @@ import { DraggableBlockPlugin_EXPERIMENTAL } from "@lexical/react/LexicalDraggab
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import SyncPlugin from "./plugins/SyncPlugin";
 import HydratePlugin from "./plugins/HydratePlugin";
+import MarkdownPlugin from "./plugins/MarkdownPlugin";
 import {
   CustomParagraphNode,
   paragraphNodeConfig,
 } from "./nodes/ParagraphNode";
+import {
+  CustomHeading1Node,
+  CustomHeading2Node,
+  headingNodeConfig,
+} from "./nodes/HeadingNode";
 import { css } from "../../../styled-system/css";
 
 const containerStyle = css({
@@ -44,9 +50,27 @@ const dragHandleStyle = css({
   "&:active": { cursor: "grabbing" },
 });
 
+const heading1Style = css({
+  fontFamily: "heading",
+  fontSize: 7,
+  fontWeight: "bold",
+  lineHeight: "tight",
+  color: "gray.12",
+});
+
+const heading2Style = css({
+  fontFamily: "heading",
+  fontSize: 6,
+  fontWeight: "semibold",
+  lineHeight: "snug",
+  color: "gray.12",
+});
+
 const theme = {
-  // Theme styling goes here
-  //...
+  heading: {
+    h1: heading1Style,
+    h2: heading2Style,
+  },
 };
 
 // Catch any errors that occur during Lexical updates and log them
@@ -78,7 +102,13 @@ function Editor({ pageId }: EditorProps) {
     namespace: "MyEditor",
     theme,
     onError,
-    nodes: [CustomParagraphNode, paragraphNodeConfig],
+    nodes: [
+      CustomParagraphNode,
+      paragraphNodeConfig,
+      CustomHeading1Node,
+      CustomHeading2Node,
+      headingNodeConfig,
+    ],
   };
 
   return (
@@ -95,6 +125,7 @@ function Editor({ pageId }: EditorProps) {
         />
         <HistoryPlugin />
         <AutoFocusPlugin />
+        <MarkdownPlugin />
         <HydratePlugin pageId={pageId} orderMapRef={orderMapRef} />
         <SyncPlugin pageId={pageId} orderMapRef={orderMapRef} />
 

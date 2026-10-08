@@ -15,7 +15,11 @@ type Props = {
  * IMPORTANT: the order map is primed only with loaded blocks — otherwise
  * SyncPlugin would mistake skipped blocks for deletions and remove them.
  */
-const KNOWN_LEXICAL_TYPES = new Set(["custom-paragraph"]);
+const KNOWN_LEXICAL_TYPES = new Set([
+  "custom-paragraph",
+  "custom-heading-1",
+  "custom-heading-2",
+]);
 
 type BlockContent = {
   type?: unknown;
