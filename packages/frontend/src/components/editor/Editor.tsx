@@ -129,6 +129,29 @@ function Editor({ pageId }: EditorProps) {
     }
   }, []); // Runs once after the component mounts
 
+  // Touch drag-and-drop (P6.3): HTML5 DnD is mouse-only (and missing on
+  // older mobile browsers), which the drag plugin is built on. Shim it
+  // with long-press-to-drag, loaded lazily and only on touch devices so
+  // desktop bundles and behavior are untouched. No unit test: this path
+  // needs real touch events (covered by the manual touch script).
+  useEffect(() => {
+    const coarse =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(hover: none)").matches;
+    if (!coarse && !("ontouchstart" in window)) return;
+    let cancelled = false;
+    import("mobile-drag-drop")
+      .then(({ polyfill }) => {
+        if (!cancelled) polyfill({ holdToDrag: 350 });
+      })
+      .catch(() => {
+        // Drag stays mouse-only; the menu remains fully usable by touch.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const initialConfig: InitialConfigType = {
     namespace: "MyEditor",
     theme,

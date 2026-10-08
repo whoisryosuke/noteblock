@@ -44,6 +44,7 @@ const actionStyle = css({
   cursor: "pointer",
   borderRadius: 2,
   px: 1,
+  "@media (hover: none)": { minHeight: 11 },
 });
 
 function Toasts() {

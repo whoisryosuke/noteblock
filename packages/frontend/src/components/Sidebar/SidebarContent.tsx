@@ -15,6 +15,7 @@ const searchButtonStyle = css({
   color: "gray.11",
   cursor: "pointer",
   textAlign: "start",
+  "@media (hover: none)": { minHeight: 11 },
   _hover: { backgroundColor: "gray.3", color: "gray.12" },
 });
 

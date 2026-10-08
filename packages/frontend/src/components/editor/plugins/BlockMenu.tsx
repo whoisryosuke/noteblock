@@ -62,6 +62,7 @@ const itemStyle = css({
   color: "gray.12",
   cursor: "pointer",
   outline: "none",
+  "@media (hover: none)": { minHeight: 11 },
   "&[data-highlighted]": { backgroundColor: "gray.3" },
 });
 
@@ -76,6 +77,7 @@ const dangerItemStyle = css({
   color: "red.11",
   cursor: "pointer",
   outline: "none",
+  "@media (hover: none)": { minHeight: 11 },
   "&[data-highlighted]": { backgroundColor: "red.3" },
 });
 

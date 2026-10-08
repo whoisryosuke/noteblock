@@ -71,6 +71,7 @@ const iconAreaStyle = css({
   color: "gray.11",
   borderRadius: 2,
   cursor: "pointer",
+  "@media (hover: none)": { minWidth: 11, minHeight: 11 },
 });
 
 const titleStyle = css({
@@ -100,6 +101,7 @@ const addStyle = css({
   color: "gray.11",
   borderRadius: 2,
   cursor: "pointer",
+  "@media (hover: none)": { minWidth: 11, minHeight: 11 },
   _hover: { backgroundColor: "gray.5", color: "gray.12" },
 });
 
@@ -115,6 +117,7 @@ const newPageStyle = css({
   color: "gray.11",
   cursor: "pointer",
   textAlign: "start",
+  "@media (hover: none)": { minHeight: 11 },
   _hover: { backgroundColor: "gray.3", color: "gray.12" },
 });
 

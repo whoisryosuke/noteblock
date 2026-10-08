@@ -14,6 +14,7 @@ const popupStyle = css({
   borderColor: "gray.7",
   borderRadius: 3,
   p: 2,
+  maxWidth: "calc(100vw - 2rem)",
   boxShadow: "lg",
   zIndex: 50,
   display: "flex",
@@ -28,6 +29,7 @@ const removeStyle = css({
   py: 1,
   textAlign: "start",
   cursor: "pointer",
+  "@media (hover: none)": { minHeight: 11 },
   _hover: { backgroundColor: "gray.3" },
 });
 

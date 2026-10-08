@@ -16,6 +16,7 @@ const menuButtonStyle = css({
   color: "gray.11",
   borderRadius: 2,
   cursor: "pointer",
+  "@media (hover: none)": { minWidth: 11, minHeight: 11 },
   _hover: { backgroundColor: "gray.5", color: "gray.12" },
 });
 
@@ -42,6 +43,7 @@ const itemStyle = css({
   color: "gray.12",
   cursor: "pointer",
   outline: "none",
+  "@media (hover: none)": { minHeight: 11 },
   "&[data-highlighted]": { backgroundColor: "gray.3" },
 });
 
@@ -53,6 +55,7 @@ const dangerItemStyle = css({
   color: "red.11",
   cursor: "pointer",
   outline: "none",
+  "@media (hover: none)": { minHeight: 11 },
   "&[data-highlighted]": { backgroundColor: "red.3" },
 });
 

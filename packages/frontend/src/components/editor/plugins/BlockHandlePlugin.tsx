@@ -48,6 +48,10 @@ const handleButtonStyle = css({
   color: "gray.11",
   cursor: "grab",
   borderRadius: 1,
+  // Keep the page scroll from hijacking a long-press drag (P6.3).
+  touchAction: "none",
+  // 44px targets on touch (1 unit = 4px); desktop density unchanged.
+  "@media (hover: none)": { width: 11, height: 11 },
   _hover: { backgroundColor: "gray.3", color: "gray.12" },
   _focusVisible: {
     outlineWidth: "2px",

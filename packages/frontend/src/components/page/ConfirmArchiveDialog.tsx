@@ -51,6 +51,7 @@ const buttonStyle = css({
   borderRadius: 2,
   cursor: "pointer",
   color: "gray.12",
+  "@media (hover: none)": { minHeight: 11 },
   _hover: { backgroundColor: "gray.3" },
 });
 
@@ -62,6 +63,7 @@ const dangerStyle = css({
   backgroundColor: "red.9",
   // Mode-independent pairing: red.9 is identical in light and dark.
   color: "white",
+  "@media (hover: none)": { minHeight: 11 },
   _hover: { backgroundColor: "red.10" },
 });
 

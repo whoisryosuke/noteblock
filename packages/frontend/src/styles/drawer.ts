@@ -142,6 +142,7 @@ export const drawerRecipe = sva({
       bg: "transparent",
       borderWidth: "1.5px",
       borderStyle: "solid",
+      "@media (hover: none)": { minWidth: 11, minHeight: 11 },
       borderColor: {
         base: "gray.5",
         _hover: "gray.7",

@@ -62,6 +62,7 @@ const iconButtonStyle = css({
   fontSize: 7,
   borderRadius: 2,
   cursor: "pointer",
+  "@media (hover: none)": { minWidth: 11, minHeight: 11 },
   _hover: { backgroundColor: "gray.3" },
 });
 
@@ -124,6 +125,7 @@ const menuButtonStyle = css({
   color: "gray.11",
   borderRadius: 2,
   cursor: "pointer",
+  "@media (hover: none)": { minWidth: 11, minHeight: 11 },
   _hover: { backgroundColor: "gray.3", color: "gray.12" },
 });
 

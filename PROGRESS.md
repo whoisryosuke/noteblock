@@ -4,9 +4,9 @@
 > Agents: read this at the start of every session; update it before you stop.
 > Humans: edit freely — the agent will respect `Blocked`/`Notes for next session`.
 
-**Last updated:** _2026-10-08 by agent (P6.2 done)_
-**Current phase:** Phase 6 — PWA & mobile
-**Current task:** P6.3 (next)
+**Last updated:** _2026-10-08 by agent (P6.3 done — Phase 6 complete)_
+**Current phase:** Phase 7 — Hardening & release prep
+**Current task:** P7.1 (next)
 
 ---
 
@@ -97,7 +97,7 @@ Known pre-existing failures (do not fix unless a task requires it):
 
 - [x] **P6.1** PWA shell
 - [x] **P6.2** Responsive layout
-- [ ] **P6.3** Touch ergonomics
+- [x] **P6.3** Touch ergonomics
 
 ### Phase 7 — Hardening & release prep
 
@@ -191,6 +191,7 @@ _Append-only. Record anything that deviates from, or fills a gap in, PLAN.md._
 | 2026-10-08 | P5.3 | Search modal: Cmd/Ctrl+K + sidebar button, debounced `useSearch`, keyboard nav, mobile full-screen | `SearchModalProvider` in `Layout` (shortcut + open state via `useSearchModal`); Base UI Dialog (native Escape/focus-trap), 250ms debounced query, arrows/Enter navigation, loading/empty/error+retry states, empty query shows recents. Rows link to pages with icon, client-resolved breadcrumbs (cached `usePageDetail`), first snippet via `sanitizeSnippet` (mark-only `<mark>` allowlist, unwraps the rest). Popup is full-screen on mobile, top-anchored card on md+ (Panda responsive objects, drawer-recipe precedent). |
 | 2026-10-08 | P6.1 | PWA shell: `vite-plugin-pwa@2` generateSW + manifest + icons + update prompt + offline banner | `src/lib/pwa.ts` (tested data): manifest (Noteblock, token `#fcfcfc` colors, 192/512/maskable PNGs generated via throwaway PIL script), precache shell+assets, `NetworkOnly` API rule (origin-agnostic `isApiRequest`). `useRegisterSW` behind `lib/pwaRegister` seam (virtual id unmockable in vitest); `UpdatePrompt` (prompt-type update → Reload) + `OfflineBanner` (amber, online/offline events) mounted in `Layout`; title → Noteblock. `workbox-window` added as direct dep (pnpm can't resolve it from the virtual module otherwise — build failed before). |
 | 2026-10-08 | P6.2 | Responsive shell: viewport-fit, safe areas, drawer dismisses on navigate | `viewport-fit=cover` in `index.html`; safe-area insets via inline `style` (Panda can't express `env()` — §3.7 exception) on the drawer popup (left) and the full-screen search modal (top/bottom); `100dvh`/`100dvw` already used everywhere fixed (audited: no `100vh` left). Sidebar stays an overlay drawer at all breakpoints with swipe/backdrop; now closes on every navigation (pathname effect) and its trigger/close are labeled. Tried `key={pathname}` remount instead — leaves stale portal DOM, reverted. 360px + keyboard-shift left as manual scripts. |
+| 2026-10-08 | P6.3 | Touch: 44px targets on `(hover: none)`, long-press drag shim, popover guards | Touch targets raised to 11 units (44px) under `@media (hover: none)` only — block handle, sidebar toggle/add/menu/new-page/search, header icon+menu, both menu item sets, dialog buttons, toaster actions, drawer close; desktop density untouched. `mobile-drag-drop` (lazy dynamic import, touch-only, `holdToDrag: 350`) shims HTML5 DnD for the drag plugin; handle buttons get `touchAction: none`. Tap-to-reveal already works via the P4.1 focusin supplement (tap focuses the block). EmojiPicker popup capped at `90vw`. No unit tests possible (needs layout/touch) — manual script extended. |
 | 2026-10-08 | bugfix | `nextRootPosition` tolerates legacy P1.1 backfill keys; CORS reflects request origin | User-reported: sidebar create always 500'd (`invalid order key head: 0` — `generateKeyBetween` throws on `00000001`-style keys, and all 4 dev rows carry them). Fix starts a fresh `a0…` chain that sorts after legacy rows (digits < letters); regression e2e seeds a legacy row then asserts create + tree order. E2e never caught it (test DB starts empty). CORS: fixed `http://localhost:1338` broke the app served via `:5173` or `127.0.0.1`; `origin: true` reflects (fine for single-user local app). `childBlockOrder` has the same latent shape but stored block orders are all valid — left alone. |
 
 ---
@@ -230,6 +231,7 @@ _Add as features land. Used for P6.3 and P7.\*._
 - [ ] _Search by title and by body text → navigate to result_
 - [ ] _Install PWA; open offline_
 - [ ] _360px width: drawer sidebar, block menu via touch_
+- [ ] _Touch (emulated or device): tap a block → handle appears → long-press handle (≈350ms) → drag reorders → all row/menu/dialog buttons ≥44px → emoji picker fits without h-scroll_
 - [ ] _Hover a block → `+`/`⋮` handle appears at first-line height → click `+` inserts + focuses a paragraph below → click `⋮` selects the block → drag the handle reorders (no menu opens, no click fires) → type to grow the block, handle tracks height_
 - [ ] _Open the block menu on each block type → turn into each other type (undo restores) → duplicate → delete → reload: DB matches the document_
 - [ ] _Type `/` on an empty block → picker with all 6 types → type `hea` → H1/H2 only → Enter converts, `/hea` gone, caret in heading_
@@ -256,6 +258,19 @@ _Newest first. One entry per working session. Keep entries short and factual._
 ```
 
 ### Entries
+
+### 2026-10-08 — agent — P6.3
+
+**Goal:** Touch ergonomics (targets, tap-reveal, long-press drag, small-screen popovers).
+**Outcome:** done (device/emulation pass left as a manual script).
+**Changes:**
+
+- `mobile-drag-drop` dep (justified: HTML5 DnD is mouse-only; the standard shim; lazy + touch-gated) + `Editor.tsx` init effect (`holdToDrag: 350`, dynamic import → own 10.8 kB chunk, desktop untouched).
+- 44px `(hover: none)` minimums on all primary touch controls (handle, sidebar, header, menus, dialogs, toaster, drawer close, search button); `touchAction: none` on handle buttons; `90vw` cap on the emoji popover.
+- Tap-reveal needs no code (P4.1 focusin supplement covers tap-focus).
+  **Verification:** `pnpm typecheck/lint/test/build` + e2e 19/19 green (lint 0 errors; Sidebar warning documented). No unit tests (layout/touch-only paths); manual script extended with touch steps.
+  **Decisions:** P6.3 row (dep justification, hover-none strategy, no-test note).
+  **Follow-ups:** Phase 7 hardening (P7.1 test pass first).
 
 ### 2026-10-08 — agent — P6.2
 
@@ -681,6 +696,6 @@ _Newest first. One entry per working session. Keep entries short and factual._
 
 _The agent overwrites this section at the end of each session. Be specific: what to do first, gotchas, uncommitted work, failing tests._
 
-- Start with **P6.3 Touch ergonomics** — 44px minimum hit targets audit (handle buttons are 7-unit ≈28px — enlarge hit area), tap-a-block reveals the handle (touch alternative to hover), drag via long-press handle, emoji picker/search/menus as bottom sheets or full-screen on small screens (search modal already full-screen; check EmojiPicker popover + block menu), sidebar chevron as separate tap target (row toggle already a real button — verify size).
-- Gotchas: `(hover: none)` CSS already keeps row `+`/toggle visible on touch; verify sizes in Panda units (4px base? check spacing scale — 11 units = 44px); manual script on emulated touch required; dev stack running.
-- Working tree has uncommitted P6.2 work — commit `feat(layout): responsive shell gaps (P6.2)` (never push).
+- Start with **P7.1 Test pass** — fill gaps: node round-trips, conversion, sync, search, tree endpoints (mostly covered — audit and fill), plus flow coverage without Playwright (none installed; use jsdom integration specs + manual scripts): create nested page, change icon, convert block, search, reload persistence.
+- Gotchas: audit per area before writing; e2e needs migrated `notesdb_test`; dev stack running with fresh images.
+- Working tree is clean — P6.2 (`e7fee83`) and P6.3 (this commit) in history (never push).
